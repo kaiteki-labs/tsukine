@@ -11,6 +11,7 @@ addEventListener("DOMContentLoaded", () => {
 
 // Report the playing track through the title, so the site gets no access to Tsukine itself.
 if (window.top === window && location.hostname === "music.youtube.com") {
+  window.tskPause = () => document.querySelector("video")?.pause();
   let lastKey = "", lastMark = 0;
   const report = () => {
     const media = navigator.mediaSession.metadata, video = document.querySelector("video");

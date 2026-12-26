@@ -6,6 +6,8 @@ import logo from "./assets/logo.png";
 import { applyTheme, useNowPlaying } from "./shared";
 
 const info: Record<string, [string, string]> = {
+  adblock: ["Ad blocking", "uBlock Origin Lite. Against YouTube’s terms. Restart to apply"],
+  "adblock-spotify": ["Ad blocking", "Spotify suspends accounts for this. Restart to apply"],
   visualizer: ["Visuals", "Bars that move with the music; press V for moon view"], petals: ["Visuals", "Petals drift over the page"], glow: ["Visuals", "Soft light from the current cover"],
   resume: ["Playback", "Reopens your last song and playlist where you left off"],
   stillthere: ["Playback", "Closes the prompt so music carries on"], disliked: ["Playback", "Moves past songs you thumbed down"],
@@ -21,6 +23,7 @@ function Plugins() {
   const [list, setList] = useState<[string, string][]>([]);
   const [on, setOn] = useState<string[]>([]);
   const [query, setQuery] = useState("");
+  const [restart, setRestart] = useState(false);
   const [error, setError] = useState("");
   const fail = (e: unknown) => setError(String(e));
   useEffect(() => {
@@ -32,7 +35,7 @@ function Plugins() {
   }, []);
   const toggle = (id: string) => {
     const next = on.includes(id) ? on.filter(x => x !== id) : [...on, id];
-    invoke("set_plugins", { enabled: next }).then(() => setOn(next), fail);
+    invoke("set_plugins", { enabled: next }).then(() => { setOn(next); if (id.startsWith("adblock")) setRestart(true); }, fail);
   };
   const found = list.filter(([id, name]) => `${name} ${info[id]?.[1]}`.toLowerCase().includes(query.toLowerCase()));
   return <>
@@ -40,7 +43,7 @@ function Plugins() {
     <input type="search" placeholder="Search plugins" aria-label="Search plugins" value={query} onChange={e => setQuery(e.target.value)} />
     {error && <p role="alert">{error}</p>}
     {!found.length && query && <p>No plugin matches “{query}”.</p>}
-    {["Playback", "Audio", "Visuals", "Appearance", "Extras"].map(group => {
+    {["Ad blocking", "Playback", "Audio", "Visuals", "Appearance", "Extras"].map(group => {
       const items = found.filter(([id]) => (info[id]?.[0] ?? "Extras") === group);
       return items.length > 0 && <section key={group}>
         <h2>{group}</h2>
@@ -52,6 +55,7 @@ function Plugins() {
         </div>
       </section>;
     })}
+    {restart && <div className="apply">Restart to apply ad blocking.<button className="primary" onClick={() => invoke("restart")}>Restart now</button></div>}
   </>;
 }
 

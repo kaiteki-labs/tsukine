@@ -15,6 +15,8 @@ Not affiliated with Google or YouTube.
 - Remembers window size and zoom, can resume the last song
 - Checks GitHub for new releases on launch
 - Audio visualiser and moon view, falling petals, cover art glow
+- YouTube Music and Spotify, one playing at a time
+- Optional ad blocking with [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) (GPL-3, downloaded when you turn it on). Blocking ads is against the services' terms; Spotify suspends accounts for it
 - Tray controls; closing the window keeps the music playing
 - Optional Discord Rich Presence (paste your application ID in Settings)
 - Portable mode: an empty file named `portable` next to the exe

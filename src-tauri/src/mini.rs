@@ -1,4 +1,4 @@
-use crate::engine::VIEW;
+use crate::engine;
 use std::sync::Mutex;
 use tauri::{AppHandle, LogicalSize, Manager, PhysicalSize, State};
 
@@ -31,7 +31,17 @@ pub fn restore(app: &AppHandle) {
     }
 }
 
-pub fn script(action: &str) -> Option<&'static str> {
+pub fn script(action: &str, service: &str) -> Option<&'static str> {
+    if service == "spotify" {
+        return match action {
+            "play" => Some("document.querySelector('[data-testid=control-button-playpause]')?.click()"),
+            "next" => Some("document.querySelector('[data-testid=control-button-skip-forward]')?.click()"),
+            "prev" => Some("document.querySelector('[data-testid=control-button-skip-back]')?.click()"),
+            "shuffle" => Some("document.querySelector('[data-testid=control-button-shuffle]')?.click()"),
+            "repeat" => Some("document.querySelector('[data-testid=control-button-repeat]')?.click()"),
+            _ => None,
+        };
+    }
     match action {
         "play" => Some("{const v=document.querySelector('video'); if(v) v.paused ? v.play() : v.pause()}"),
         "next" => Some("document.querySelector('ytmusic-player-bar .next-button')?.click()"),
@@ -47,9 +57,10 @@ pub fn script(action: &str) -> Option<&'static str> {
 pub fn control(app: AppHandle, action: String) -> Result<(), String> {
     // Only a parsed number reaches the page, so a seek can't inject script.
     let seek = action.strip_prefix("seek:").and_then(|s| s.parse::<f64>().ok()).filter(|s| s.is_finite() && *s >= 0.0);
+    let web = engine::player(&app).ok_or("Player not open")?;
     let script = match seek {
         Some(at) => format!("{{const v=document.querySelector('video'); if(v) v.currentTime={at}}}"),
-        None => script(&action).ok_or("Unknown action")?.to_string(),
+        None => script(&action, web.label()).ok_or("Not available here")?.to_string(),
     };
-    app.get_webview(VIEW).ok_or("Player not open")?.eval(script).map_err(|e| e.to_string())
+    web.eval(script).map_err(|e| e.to_string())
 }

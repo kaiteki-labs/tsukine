@@ -51,13 +51,15 @@ function App() {
   const update = useUpdate();
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState<"music" | "lyrics" | "settings">("music");
+  const [service, setService] = useState(() => localStorage.getItem("service") ?? "ytmusic");
+  const pick = (id: string) => { localStorage.setItem("service", id); setService(id); setPage("music"); };
   const [pinned, setPinned] = useState(false);
   const [mini, setMini] = useState(false);
   const [error, setError] = useState("");
   const fail = (e: unknown) => setError(String(e));
   const win = getCurrentWindow();
 
-  useEffect(() => { invoke("show_player", { visible: !loading && page === "music" && !mini }).then(() => setError(""), fail); }, [loading, page, mini]);
+  useEffect(() => { invoke("show_player", { visible: !loading && page === "music" && !mini, provider: service }).then(() => setError(""), fail); }, [loading, page, mini, service]);
   const toggleMini = (on: boolean) => invoke("set_mini", { mini: on }).then(() => { setMini(on); setPinned(false); }, fail);
   useEffect(() => {
     const off = listen<boolean>("awake", e => document.documentElement.toggleAttribute("data-idle", !e.payload));
@@ -73,6 +75,7 @@ function App() {
       const id = e.payload;
       if (id === "music" || id === "lyrics" || id === "settings") setPage(id);
       if (id === "plugins") setPage("settings");
+      if (id === "ytmusic" || id === "spotify") pick(id);
       if (id === "mini") toggleMini(true);
       if (id === "pin") win.isAlwaysOnTop().then(on => win.setAlwaysOnTop(!on).then(() => setPinned(!on), fail));
     });
@@ -95,6 +98,9 @@ function App() {
           <button key={name} onClick={() => invoke("open_menu", { name: name.toLowerCase() }).catch(fail)}>{name}</button>)}
         <div className="now" data-tauri-drag-region>{now && <span>{now.art && <img src={now.art} alt="" />}<em><b>{now.title}</b>&ensp;{now.artist}</em>{now.playing && <i className="eq" aria-label="Playing"><s /><s /><s /></i>}</span>}</div>
         {update && <button className="primary" onClick={() => invoke("open_releases").catch(fail)}>Update</button>}
+        <div className="seg">{[["ytmusic", "YT Music"], ["spotify", "Spotify"]].map(([id, label]) =>
+          <button key={id} className={service === id ? "active" : ""} aria-pressed={service === id} onClick={() => pick(id)}>{label}</button>)}
+        </div>
         <div className="seg">{tab("music", "Music")}{tab("lyrics", "Lyrics")}{tab("settings", "Settings")}</div>
         <Btn icon="mini" label="Mini player" onClick={() => toggleMini(true)} />
         <Btn icon="pin" label="Always on top" className={pinned ? "active" : ""} onClick={() => win.setAlwaysOnTop(!pinned).then(() => setPinned(!pinned), fail)} />

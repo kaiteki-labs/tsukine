@@ -3,6 +3,7 @@ mod engine;
 mod mini;
 mod notify;
 mod presence;
+mod ubol;
 mod menu;
 
 use presence::{Presence, Settings};
@@ -24,8 +25,16 @@ fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
 
 // Async on purpose: creating a webview in a sync command can deadlock on Windows.
 #[tauri::command]
-async fn show_player(app: AppHandle, visible: bool) -> Result<(), String> {
-    engine::show(&app, visible, &data_dir(&app)?)
+async fn show_player(app: AppHandle, visible: bool, provider: String) -> Result<(), String> {
+    let data = data_dir(&app)?;
+    let adblock = if provider == "spotify" { "adblock-spotify" } else { "adblock" };
+    let mut warning = None;
+    if app.get_webview(&provider).is_none() && engine::enabled_plugins(&data).iter().any(|p| p == adblock) && ubol::stale(&data) {
+        // An older copy still works if the refresh fails.
+        warning = ubol::install(&data).await.err().filter(|_| !ubol::installed(&data));
+    }
+    engine::show(&app, visible, &data, &provider)?;
+    warning.map_or(Ok(()), Err)
 }
 
 #[tauri::command]
@@ -36,7 +45,7 @@ async fn navigate(app: AppHandle, action: String) -> Result<(), String> {
         "reload" => "location.reload()",
         _ => return Err("Unknown action".into()),
     };
-    app.get_webview(engine::VIEW).ok_or("Player not open")?.eval(script).map_err(|e| e.to_string())
+    engine::current(&app).ok_or("Player not open")?.eval(script).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -111,8 +120,10 @@ fn set_frame(app: AppHandle, bg: String, line: String) -> Result<(), String> {
     if !hex(&bg) || !hex(&line) {
         return Err("Invalid colour".into());
     }
-    let Some(web) = app.get_webview(engine::VIEW) else { return Ok(()) };
-    web.eval(&format!("window.tskFrame?.('{bg}', '{line}')")).map_err(|e| e.to_string())
+    for web in engine::all(&app) {
+        web.eval(&format!("window.tskFrame?.('{bg}', '{line}')")).map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 #[tauri::command]

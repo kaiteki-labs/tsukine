@@ -1,10 +1,10 @@
 //! Native menus (title bar and tray). Native ones draw above the embedded site.
-use crate::{engine::{self, VIEW}, mini};
+use crate::{engine, mini};
 use tauri_plugin_autostart::ManagerExt;
 use std::fs;
 use tauri::{menu::{CheckMenuItem, MenuEvent, MenuItem, PredefinedMenuItem, Submenu}, tray::TrayIconBuilder, AppHandle, Emitter, Manager, Wry};
 
-pub const PLUGINS: [(&str, &str); 21] = [
+pub const PLUGINS: [(&str, &str); 23] = [("adblock", "Block ads on YouTube Music (restart)"), ("adblock-spotify", "Block ads on Spotify (restart)"), 
     ("resume", "Resume last song on launch"), ("visualizer", "Audio visualiser"), ("petals", "Falling sakura petals"), ("glow", "Cover art glow"), ("theme", "Sakura theme"), ("speed", "Playback speed with [ and ]"), ("stillthere", "Dismiss “Are you still there?”"),
     ("disliked", "Skip disliked songs"), ("volume", "Exponential volume slider"), ("compressor", "Audio compressor"),
     ("bass", "Bass boost"), ("vocal", "Vocal boost"), ("treble", "Treble boost"), ("noautoplay", "Don’t start playing on launch"),
@@ -12,7 +12,8 @@ pub const PLUGINS: [(&str, &str); 21] = [
     ("sponsor", "SponsorBlock: skip non-music parts"), ("silence", "Skip silence"), ("fade", "Fade between songs"), ("colors", "Album colours"),
 ];
 
-const GROUPS: [(&str, &[&str]); 5] = [
+const GROUPS: [(&str, &[&str]); 6] = [
+    ("Ad blocking", &["adblock", "adblock-spotify"]),
     ("Playback", &["resume", "noautoplay", "disliked", "stillthere", "speed", "sponsor", "silence"]),
     ("Audio", &["volume", "compressor", "bass", "vocal", "treble", "fade"]),
     ("Visuals", &["visualizer", "petals", "glow"]),
@@ -63,7 +64,7 @@ fn build(app: &AppHandle, name: &str) -> tauri::Result<Submenu<Wry>> {
             check(app, &root, "fullscreen", "Full screen", window.as_ref().is_some_and(|w| w.is_fullscreen().unwrap_or(false)))?;
             add(app, &sub(app, &root, "Zoom")?, &[("zoomin", "Zoom in", ""), ("zoomout", "Zoom out", ""), ("zoomreset", "Actual size", "")])?;
         }
-        "go" => add(app, &root, &[("home", "Home", ""), ("explore", "Explore", ""), ("library", "Library", ""), sep,
+        "go" => add(app, &root, &[("ytmusic", "YouTube Music", ""), ("spotify", "Spotify", ""), sep, ("home", "Home", ""), ("explore", "Explore", ""), ("library", "Library", ""), sep,
             ("back", "Back", ""), ("forward", "Forward", ""), ("reload", "Reload", "")])?,
         "plugins" => {
             for (group, ids) in GROUPS {
@@ -134,12 +135,17 @@ pub fn show_window(app: &AppHandle) {
 
 pub fn handle(app: &AppHandle, event: MenuEvent) {
     let id = event.id().as_ref();
-    let eval = |script: &str| if let Some(web) = app.get_webview(VIEW) { let _ = web.eval(script); };
+    let eval = |script: &str| if let Some(web) = engine::current(app) { let _ = web.eval(script); };
+    let youtube = |script: &str| if let Some(web) = app.get_webview("ytmusic") { let _ = web.eval(script); };
+    let spotify = engine::current(app).is_some_and(|w| w.label() == "spotify");
     if let Some(plugin) = id.strip_prefix("plugin:") {
         return toggle_plugin(app, plugin);
     }
     if let Some(minutes) = id.strip_prefix("sleep").and_then(|m| m.parse::<u32>().ok()) {
-        return eval(&format!("clearTimeout(window.tskSleep); if ({minutes}) window.tskSleep = setTimeout(() => document.querySelector('video')?.pause(), {minutes} * 60000)"));
+        if let Some(web) = engine::player(app) {
+            let _ = web.eval(&format!("clearTimeout(window.tskSleep); if ({minutes}) window.tskSleep = setTimeout(() => window.tskPause?.(), {minutes} * 60000)"));
+        }
+        return;
     }
     match id {
         "quit" => { mini::restore(app); app.exit(0) }
@@ -149,7 +155,7 @@ pub fn handle(app: &AppHandle, event: MenuEvent) {
             let auto = app.autolaunch();
             let _ = if auto.is_enabled().unwrap_or(false) { auto.disable() } else { auto.enable() };
         }
-        "music" | "lyrics" | "settings" | "plugins" | "mini" | "pin" => open_page(app, id),
+        "music" | "lyrics" | "settings" | "plugins" | "mini" | "pin" | "ytmusic" | "spotify" => open_page(app, id),
         "zoomin" | "zoomout" | "zoomreset" => {
             let data = crate::data_dir(app).ok();
             let current = data.as_deref().and_then(engine::saved_zoom).unwrap_or(100);
@@ -158,18 +164,20 @@ pub fn handle(app: &AppHandle, event: MenuEvent) {
                 let _ = fs::create_dir_all(data.join("config"));
                 let _ = fs::write(data.join("config/zoom"), zoom.to_string());
             }
-            if let Some(web) = app.get_webview(VIEW) { let _ = web.set_zoom(f64::from(zoom) / 100.0); }
+            for web in engine::all(app) { let _ = web.set_zoom(f64::from(zoom) / 100.0); }
         }
         "fullscreen" => if let Some(w) = app.get_window("main") {
             let _ = w.set_fullscreen(!w.is_fullscreen().unwrap_or(false));
         },
-        "moon" => { let _ = app.emit_to("main", "menu", "music"); eval("window.tskMoon?.()") }
+        "moon" => { let _ = app.emit_to("main", "menu", "music"); youtube("window.tskMoon?.()") }
         "home" => eval("location.href = '/'"),
-        "explore" => eval("location.href = '/explore'"),
-        "library" => eval("location.href = '/library'"),
+        "explore" => eval(if spotify { "location.href = '/search'" } else { "location.href = '/explore'" }),
+        "library" => eval(if spotify { "location.href = '/collection/tracks'" } else { "location.href = '/library'" }),
         "back" => eval("history.back()"),
         "forward" => eval("history.forward()"),
         "reload" => eval("location.reload()"),
-        _ => if let Some(script) = mini::script(id) { eval(script) },
+        _ => if let Some(web) = engine::player(app) {
+            if let Some(script) = mini::script(id, web.label()) { let _ = web.eval(script); }
+        },
     }
 }

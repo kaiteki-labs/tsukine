@@ -59,6 +59,11 @@ fn report(title: &str) -> Option<Track> {
     serde_json::from_str(title.strip_prefix("tsk:")?).ok()
 }
 
+/// Whether a page title is a track report, and if so whether it is playing.
+pub fn is_playing(title: &str) -> Option<bool> {
+    report(title).map(|t| t.playing)
+}
+
 /// Discord accepts 2 to 128 characters.
 fn clip(s: &str) -> String {
     let mut out: String = s.chars().take(128).collect();
@@ -76,7 +81,7 @@ fn activity<'a>(t: &'a Track, s: &Settings, title: &'a str, artist: &'a str, alb
     // A progress bar only makes sense while the song is moving.
     if t.playing && t.duration > 0 { a = a.timestamps(Timestamps::new().start(start).end(start + t.duration)); }
     if s.button && t.url.starts_with("https://") && t.url.len() <= 512 {
-        a = a.buttons(vec![Button::new("Listen on YouTube Music", &t.url)]);
+        a = a.buttons(vec![Button::new(if t.url.starts_with("https://open.spotify.com") { "Listen on Spotify" } else { "Listen on YouTube Music" }, &t.url)]);
     }
     a
 }

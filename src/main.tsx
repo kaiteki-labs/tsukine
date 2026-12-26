@@ -50,6 +50,11 @@ function App() {
   useScrobbler();
   const now = useNowPlaying(2000);
   const update = useUpdate();
+  const [progress, setProgress] = useState<number | null>(null);
+  useEffect(() => {
+    const off = listen<number>("update-progress", e => setProgress(e.payload));
+    return () => { off.then(stop => stop()); };
+  }, []);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState<"music" | "lyrics" | "settings">("music");
   const [service, setService] = useState(() => localStorage.getItem("service") ?? "ytmusic");
@@ -103,7 +108,9 @@ function App() {
         {["Playback", "View", "Go", "Plugins", "Options"].map(name =>
           <button key={name} onClick={() => invoke("open_menu", { name: name.toLowerCase() }).catch(fail)}>{name}</button>)}
         <div className="now" data-tauri-drag-region>{now && <span>{now.art && <img src={now.art} alt="" />}<em><b>{now.title}</b>&ensp;{now.artist}</em>{now.playing && <i className="eq" aria-label="Playing"><s /><s /><s /></i>}</span>}</div>
-        {update && <button className="primary" onClick={() => invoke("open_releases").catch(fail)}>Update</button>}
+        {update && <button className="primary" disabled={progress !== null} title={`Install ${update} and restart`}
+          onClick={() => { setProgress(0); setError(""); invoke("install_update").then(() => setProgress(null), e => { setProgress(null); fail(e); }); }}>
+          {progress !== null ? `${progress}%` : error.startsWith("Update") ? "Retry update" : `Update ${update}`}</button>}
         <div className="seg">{[["ytmusic", "YT Music"], ["spotify", "Spotify"]].map(([id, label]) =>
           <button key={id} className={service === id ? "active" : ""} aria-pressed={service === id} onClick={() => pick(id)}>{label}</button>)}
         </div>

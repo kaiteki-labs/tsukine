@@ -137,3 +137,10 @@ details input{display:block;width:100%;margin-top:8px}
 button.danger,button.danger:hover:enabled{background:#c92a30;color:#fff;font-weight:600}
 .warning input[type=checkbox]{appearance:auto;width:18px;height:18px;background:none;accent-color:#c92a30}
 .warning input[type=checkbox]::before{display:none}
+.bar{position:relative;display:flex;justify-content:space-between;padding:6px 10px;margin:4px 0}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--raised)}
+.bar span,.bar b{position:relative}
+.played{display:flex;width:100%;justify-content:space-between;text-align:left;border-bottom:1px solid var(--line);border-radius:0}
+.played small{display:block;color:var(--muted)}
+.played time{color:var(--muted);font-size:12px;white-space:nowrap}
+main{display:flex;flex-direction:column}main>.settings,main>.lyrics,main>.empty{flex:1;min-height:0}

@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod engine;
+mod history;
+mod update;
 mod mini;
 mod notify;
 mod presence;
@@ -116,11 +118,6 @@ fn set_frame(app: AppHandle, bg: String, line: String) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command]
-fn open_releases() -> Result<(), String> {
-    open::that("https://github.com/ghostyx1337/tsukine/releases/latest").map_err(|e| e.to_string())
-}
-
 // VISIBLE is left out on purpose: quitting from the tray must not start hidden next time.
 fn window_flags() -> StateFlags {
     StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED | StateFlags::FULLSCREEN
@@ -129,6 +126,7 @@ fn window_flags() -> StateFlags {
 fn main() {
     tauri::Builder::default()
         .manage(Presence::start())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(mini::Before::default())
         // Must stay first: a second launch just brings back the running window.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| menu::show_window(app)))
@@ -151,7 +149,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![show_player, navigate, get_discord, set_discord, discord_status, open_releases, set_frame, menu::open_menu, plugin_list, mini::set_mini, mini::control, now_playing, get_plugins, menu::toggle, menu::accept_adblock, get_css, set_css, restart])
+        .invoke_handler(tauri::generate_handler![show_player, navigate, get_discord, set_discord, discord_status, update::check_update, update::install_update, history::history, history::clear_history, history::play_again, set_frame, menu::open_menu, plugin_list, mini::set_mini, mini::control, now_playing, get_plugins, menu::toggle, menu::accept_adblock, get_css, set_css, restart])
         .on_window_event(|window, event| match event {
             WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
                 engine::layout(window.app_handle());

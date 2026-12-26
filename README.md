@@ -17,6 +17,7 @@ Not affiliated with Google or YouTube.
 - Audio visualiser and moon view, falling petals, cover art glow
 - YouTube Music and Spotify, one playing at a time
 - Optional ad blocking with [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) (GPL-3, downloaded when you turn it on). Blocking ads is against the services' terms; Spotify suspends accounts for it
+- One-click updates, and a local listening history
 - Tray controls; closing the window keeps the music playing
 - Optional Discord Rich Presence (paste your application ID in Settings)
 - Portable mode: an empty file named `portable` next to the exe
@@ -28,8 +29,9 @@ Needs Rust, Microsoft C++ Build Tools and Node.js LTS.
     npm run tauri dev
     npm run tauri build    # exe in src-tauri/target/release
 
-## Release
-Push a tag such as `v0.1.0` and GitHub Actions attaches the installer and exe to a release.
+## Updates and releases
+Installed copies show an **Update** button and update themselves. One-time setup: `npm run setup-updater`, add the printed secrets on GitHub, then release with `npm run release 0.8.0`.
+Downloads: https://github.com/kaiteki-labs/tsukine/releases
 
 ## Licence
 MIT

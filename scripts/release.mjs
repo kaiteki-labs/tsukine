@@ -1,0 +1,18 @@
+// npm run release 0.8.0  -> sets the version, commits, tags and pushes.
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+
+const version = process.argv[2];
+const stop = why => { console.error(why); process.exit(1); };
+if (!/^\d+\.\d+\.\d+$/.test(version ?? "")) stop("Usage: npm run release 0.8.0");
+const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+if (git("tag", "--list", `v${version}`)) stop(`v${version} already exists`);
+const config = "src-tauri/tauri.conf.json", cargo = "src-tauri/Cargo.toml";
+if (!JSON.parse(readFileSync(config, "utf8")).plugins.updater.pubkey) stop("Run  npm run setup-updater  first.");
+writeFileSync(config, readFileSync(config, "utf8").replace(/("version":\s*)"[^"]+"/, `$1"${version}"`));
+writeFileSync(cargo, readFileSync(cargo, "utf8").replace(/^version = "[^"]+"/m, `version = "${version}"`));
+git("add", "-A");
+if (git("status", "--porcelain")) git("commit", "-m", `Tsukine ${version}`);
+git("tag", `v${version}`);
+git("push", "origin", "HEAD", `v${version}`);
+console.log(`Pushed v${version}. Watch the build under Actions on GitHub.`);

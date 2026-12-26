@@ -111,6 +111,9 @@ fn title_changed(web: &Webview, index: usize, title: String) {
         return; // a paused page must not replace what the other one plays
     }
     let Some(track) = web.state::<Presence>().title(title) else { return };
+    if let Ok(data) = crate::data_dir(app) {
+        crate::history::add(&data, &track.title, &track.artist, &track.url);
+    }
     let now = format!("{} — {}", track.title, track.artist);
     if let Some(main) = app.get_window("main") { let _ = main.set_title(&now); }
     if let Some(tray) = app.tray_by_id("tray") {

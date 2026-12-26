@@ -139,6 +139,28 @@ function Appearance() {
   </>;
 }
 
+type Played = { at: number; title: string; artist: string; url: string };
+function History() {
+  const [items, setItems] = useState<Played[]>([]);
+  const [error, setError] = useState("");
+  useEffect(() => { invoke<Played[]>("history").then(setItems, e => setError(String(e))); }, []);
+  const counts = items.reduce((n, i) => n.set(i.artist, (n.get(i.artist) ?? 0) + 1), new Map<string, number>());
+  const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return <>
+    <h1>History</h1>
+    <p>Kept only on this PC. <button disabled={!items.length} onClick={() => invoke("clear_history").then(() => setItems([]), e => setError(String(e)))}>Clear history</button></p>
+    {error && <p role="alert">{error}</p>}
+    {!items.length && <p>Songs you play will show up here.</p>}
+    {top.length > 0 && <><h2>Top artists</h2>
+      {top.map(([artist, n]) => <div className="bar" key={artist}><i style={{ width: `${(n / top[0][1]) * 100}%` }} /><span>{artist}</span><b>{n}</b></div>)}
+      <h2>Recently played</h2></>}
+    {items.slice(0, 100).map(i => <button className="played" key={i.at + i.title} disabled={!i.url} title="Play again"
+      onClick={() => invoke("play_again", { url: i.url }).catch(e => setError(String(e)))}>
+      <span>{i.title}<small>{i.artist}</small></span><time>{new Date(i.at * 1000).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}</time>
+    </button>)}
+  </>;
+}
+
 const About = () => {
   const [version, setVersion] = useState("");
   useEffect(() => { getVersion().then(setVersion); }, []);
@@ -150,7 +172,7 @@ const About = () => {
   </div>;
 };
 
-const pages = { Plugins, Appearance, Connections: () => <><h1>Connections</h1><Discord /><Scrobbling /></>, About };
+const pages = { Plugins, Appearance, Connections: () => <><h1>Connections</h1><Discord /><Scrobbling /></>, History, About };
 
 export default function Settings() {
   const [page, setPage] = useState<keyof typeof pages>("Plugins");

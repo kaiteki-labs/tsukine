@@ -1,1 +1,22 @@
-{"name":"tsukine","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build","tauri":"tauri"},"dependencies":{"@tauri-apps/api":"^2","react":"^18","react-dom":"^18"},"devDependencies":{"@tauri-apps/cli":"^2","typescript":"^5","vite":"^6.4.6"}}
+{
+  "name": "tsukine",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "tauri": "tauri",
+    "setup-updater": "node scripts/setup-updater.mjs",
+    "release": "node scripts/release.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2",
+    "react": "^18",
+    "react-dom": "^18"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "typescript": "^5",
+    "vite": "^6.4.6"
+  }
+}

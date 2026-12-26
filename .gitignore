@@ -5,3 +5,6 @@ src-tauri/gen/
 TsukineData/
 profiles/
 *.log
+*.key
+*.key.pub
+latest.json

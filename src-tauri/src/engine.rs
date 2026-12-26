@@ -136,11 +136,11 @@ pub fn saved_zoom(data: &Path) -> Option<i32> {
 
 /// Sends the saved plugin list to the open page, so changes apply at once.
 pub fn apply_plugins(app: &AppHandle) {
+    let _ = app.emit_to("main", "plugins-changed", ());
     let (Some(web), Ok(data)) = (app.get_webview("ytmusic"), crate::data_dir(app)) else { return };
     if let Ok(list) = serde_json::to_string(&enabled_plugins(&data)) {
         let _ = web.eval(&format!("window.tskSet?.({list})"));
     }
-    let _ = app.emit_to("main", "plugins-changed", ());
 }
 
 static AWAKE: AtomicBool = AtomicBool::new(true);

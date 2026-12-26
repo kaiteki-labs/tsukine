@@ -8,6 +8,7 @@ import icon from "./assets/icon.png";
 import Lyrics from "./Lyrics";
 import Mini from "./Mini";
 import Settings from "./Settings";
+import Warning from "./Warning";
 import { applyTheme, Btn, useNowPlaying, useUpdate } from "./shared";
 import "./style.css";
 
@@ -53,13 +54,18 @@ function App() {
   const [page, setPage] = useState<"music" | "lyrics" | "settings">("music");
   const [service, setService] = useState(() => localStorage.getItem("service") ?? "ytmusic");
   const pick = (id: string) => { localStorage.setItem("service", id); setService(id); setPage("music"); };
+  const [warning, setWarning] = useState<string | null>(null);
+  useEffect(() => {
+    const off = listen<string>("adblock-warning", e => setWarning(e.payload));
+    return () => { off.then(stop => stop()); };
+  }, []);
   const [pinned, setPinned] = useState(false);
   const [mini, setMini] = useState(false);
   const [error, setError] = useState("");
   const fail = (e: unknown) => setError(String(e));
   const win = getCurrentWindow();
 
-  useEffect(() => { invoke("show_player", { visible: !loading && page === "music" && !mini, provider: service }).then(() => setError(""), fail); }, [loading, page, mini, service]);
+  useEffect(() => { invoke("show_player", { visible: !loading && page === "music" && !mini && !warning, provider: service }).then(() => setError(""), fail); }, [loading, page, mini, service, warning]);
   const toggleMini = (on: boolean) => invoke("set_mini", { mini: on }).then(() => { setMini(on); setPinned(false); }, fail);
   useEffect(() => {
     const off = listen<boolean>("awake", e => document.documentElement.toggleAttribute("data-idle", !e.payload));
@@ -112,6 +118,7 @@ function App() {
         {error && <p role="alert">{error}</p>}
         {page === "lyrics" && <Lyrics />}
         {page === "settings" && <Settings />}
+        {warning && <Warning key={warning} id={warning} onClose={() => setWarning(null)} />}
       </main>
     </div>
   );

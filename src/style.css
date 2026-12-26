@@ -126,3 +126,14 @@ details input{display:block;width:100%;margin-top:8px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 .lines{overflow-x:hidden}
 [data-idle] *{animation-play-state:paused!important}
+.overlay{position:fixed;inset:44px 0 0;z-index:50;display:flex;overflow:auto;padding:16px;background:#000d}
+.warning{width:min(640px,100%);margin:auto;padding:26px 32px;background:var(--surface);border:3px solid #e5484d;border-radius:16px}
+.warning h1{color:#ff6b6f;font-size:30px}
+.warning li{margin-bottom:6px}
+.warning .disclaimer{padding:12px 14px;font-weight:700;background:#e5484d26;border-radius:10px}
+.captcha{display:flex;align-items:center;gap:14px}
+.captcha canvas{border-radius:8px}
+.actions{display:flex;justify-content:flex-end;gap:10px}
+button.danger,button.danger:hover:enabled{background:#c92a30;color:#fff;font-weight:600}
+.warning input[type=checkbox]{appearance:auto;width:18px;height:18px;background:none;accent-color:#c92a30}
+.warning input[type=checkbox]::before{display:none}

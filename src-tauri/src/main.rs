@@ -73,16 +73,6 @@ fn get_plugins(app: AppHandle) -> Result<Vec<String>, String> {
 }
 
 #[tauri::command]
-fn set_plugins(app: AppHandle, enabled: Vec<String>) -> Result<(), String> {
-    let config = data_dir(&app)?.join("config");
-    fs::create_dir_all(&config).map_err(|e| e.to_string())?;
-    let json = serde_json::to_string(&enabled).map_err(|e| e.to_string())?;
-    fs::write(config.join("plugins.json"), json).map_err(|e| e.to_string())?;
-    engine::apply_plugins(&app);
-    Ok(())
-}
-
-#[tauri::command]
 fn restart(app: AppHandle) {
     app.request_restart();
 }
@@ -161,7 +151,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![show_player, navigate, get_discord, set_discord, discord_status, open_releases, set_frame, menu::open_menu, plugin_list, mini::set_mini, mini::control, now_playing, get_plugins, set_plugins, get_css, set_css, restart])
+        .invoke_handler(tauri::generate_handler![show_player, navigate, get_discord, set_discord, discord_status, open_releases, set_frame, menu::open_menu, plugin_list, mini::set_mini, mini::control, now_playing, get_plugins, menu::toggle, menu::accept_adblock, get_css, set_css, restart])
         .on_window_event(|window, event| match event {
             WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
                 engine::layout(window.app_handle());

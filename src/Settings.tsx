@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
@@ -24,19 +24,23 @@ function Plugins() {
   const [on, setOn] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [restart, setRestart] = useState(false);
+  const first = useRef<string>();
   const [error, setError] = useState("");
   const fail = (e: unknown) => setError(String(e));
   useEffect(() => {
     invoke<[string, string][]>("plugin_list").then(setList, fail);
-    const read = () => invoke<string[]>("get_plugins").then(setOn, fail);
+    const read = () => invoke<string[]>("get_plugins").then(list => {
+      // Ad blocking is loaded at startup, so a change to it needs a restart.
+      const blocking = list.filter(x => x.startsWith("adblock")).sort().join();
+      first.current ??= blocking;
+      setRestart(blocking !== first.current);
+      setOn(list);
+    }, fail);
     read();
     const off = listen("plugins-changed", read);
     return () => { off.then(stop => stop()); };
   }, []);
-  const toggle = (id: string) => {
-    const next = on.includes(id) ? on.filter(x => x !== id) : [...on, id];
-    invoke("set_plugins", { enabled: next }).then(() => { setOn(next); if (id.startsWith("adblock")) setRestart(true); }, fail);
-  };
+  const toggle = (id: string) => invoke("toggle", { id }).catch(fail);
   const found = list.filter(([id, name]) => `${name} ${info[id]?.[1]}`.toLowerCase().includes(query.toLowerCase()));
   return <>
     <h1>Plugins</h1>

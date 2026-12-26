@@ -1,4 +1,4 @@
-{"productName":"Tsukine","version":"0.5.0","identifier":"app.tsukine.music",
+{"productName":"Tsukine","version":"0.6.0","identifier":"app.tsukine.music",
 "build":{"beforeDevCommand":"npm run dev","devUrl":"http://localhost:1420","beforeBuildCommand":"npm run build","frontendDist":"../dist"},
 "app":{"windows":[{"label":"main","title":"Tsukine","width":1200,"height":780,"minWidth":900,"minHeight":500,"theme":"Dark","decorations":false}],
 "security":{"csp":"default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420 https://lrclib.net https://api.listenbrainz.org https://api.github.com; img-src 'self' https:"}},

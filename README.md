@@ -35,3 +35,6 @@ Push a tag such as `v0.1.0` and GitHub Actions attaches the installer and exe to
 MIT
 
 Plugins switch on and off without a restart. Animations pause while Tsukine is minimised or in the background.
+
+## Disclaimer
+Ad blocking is optional and off by default. It breaks the terms of service of YouTube and Spotify, and your account may be suspended or banned. The developer takes no responsibility for any ban, suspension or loss. You use it entirely at your own risk.

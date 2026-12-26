@@ -110,18 +110,57 @@ pub fn tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-fn toggle_plugin(app: &AppHandle, id: &str) {
+fn save(app: &AppHandle, on: &[String]) {
     let Ok(data) = crate::data_dir(app) else { return };
-    let mut on = engine::enabled_plugins(&data);
-    match on.iter().position(|x| x == id) {
-        Some(i) => { on.remove(i); }
-        None => on.push(id.into()),
-    }
     let _ = fs::create_dir_all(data.join("config"));
-    if let Ok(json) = serde_json::to_string(&on) {
+    if let Ok(json) = serde_json::to_string(on) {
         let _ = fs::write(data.join("config/plugins.json"), json);
     }
     engine::apply_plugins(app);
+}
+
+/// The one way to switch a plugin, so the ad blocking warning can't be skipped.
+fn toggle_plugin(app: &AppHandle, id: &str) {
+    let Ok(data) = crate::data_dir(app) else { return };
+    let mut on = engine::enabled_plugins(&data);
+    if let Some(i) = on.iter().position(|x| x == id) {
+        on.remove(i);
+    } else if id.starts_with("adblock") && !data.join("config/adblock_warning_hidden").exists() {
+        open_page(app, "plugins");
+        let _ = app.emit_to("main", "adblock-warning", id);
+        return;
+    } else {
+        on.push(id.into());
+    }
+    save(app, &on);
+}
+
+#[tauri::command]
+pub fn toggle(app: AppHandle, id: String) -> Result<(), String> {
+    if !PLUGINS.iter().any(|p| p.0 == id) {
+        return Err("Unknown plugin".into());
+    }
+    toggle_plugin(&app, &id);
+    Ok(())
+}
+
+/// Called once the warning has been accepted.
+#[tauri::command]
+pub fn accept_adblock(app: AppHandle, id: String, dont_show: bool) -> Result<(), String> {
+    if id != "adblock" && id != "adblock-spotify" {
+        return Err("Unknown plugin".into());
+    }
+    let data = crate::data_dir(&app)?;
+    if dont_show {
+        fs::create_dir_all(data.join("config")).map_err(|e| e.to_string())?;
+        fs::write(data.join("config/adblock_warning_hidden"), "accepted").map_err(|e| e.to_string())?;
+    }
+    let mut on = engine::enabled_plugins(&data);
+    if !on.contains(&id) {
+        on.push(id);
+    }
+    save(&app, &on);
+    Ok(())
 }
 
 pub fn show_window(app: &AppHandle) {

@@ -16,6 +16,7 @@ if (window.top === window && location.hostname === "music.youtube.com") {
   const report = () => {
     const media = navigator.mediaSession.metadata, video = document.querySelector("video");
     if (!media || !video) return;
+    if (document.querySelector("#movie_player.ad-showing")) return; // an ad is not a song
     const id = document.querySelector("#movie_player")?.getVideoData?.().video_id ||
     new URLSearchParams(document.querySelector("a.ytp-title-link")?.search).get("v");
     const data = {

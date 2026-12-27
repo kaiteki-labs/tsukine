@@ -183,21 +183,35 @@ document.addEventListener("play", e => {
   if (has("noautoplay") && !navigator.userActivation.hasBeenActive && performance.now() < 15000) e.target.pause();
   connect(e.target);
 }, true);
+const togglePip = () => {
+  const video = document.querySelector("video");
+  if (!video) return;
+  if (document.pictureInPictureElement) return document.exitPictureInPicture();
+  video.disablePictureInPicture = false;
+  video.requestPictureInPicture?.().catch(() => {});
+};
+// After picture-in-picture, make the player lay the video out again or it can stay misplaced.
+document.addEventListener("leavepictureinpicture", () => setTimeout(() => window.dispatchEvent(new Event("resize")), 100), true);
+const pipButton = document.createElement("button");
+pipButton.textContent = "Picture in picture";
+pipButton.style.cssText = "font:500 14px Roboto,sans-serif;color:#fff;background:#ffffff1a;border:0;border-radius:18px;padding:8px 16px;cursor:pointer;margin-right:12px";
+pipButton.onclick = togglePip;
 addEventListener("keydown", e => {
-  if (e.ctrlKey || e.altKey || typing(e)) return;
+  if (typing(e)) return;
+  // On many keyboards "\\" needs AltGr, which reports Ctrl+Alt, so check it first.
+  if (has("pip") && e.key === "\\") return void togglePip();
+  if (e.ctrlKey || e.altKey) return;
   const video = document.querySelector("video"), key = e.key.toLowerCase();
   if (has("speed") && (key === "[" || key === "]")) rate = Math.min(2, Math.max(0.5, rate + (key === "]" ? 0.25 : -0.25)));
   if (key === "v" || (moon && key === "escape")) window.tskMoon();
-  if (has("pip") && key === "\\" && video) {
-    video.disablePictureInPicture = false;
-    if (document.pictureInPictureElement) document.exitPictureInPicture();
-    else video.requestPictureInPicture();
-  }
+
 });
 
 let quiet = 0, ticks = 0, current, segments = [];
 setInterval(() => {
   ticks++;
+  if (!has("pip")) pipButton.remove();
+  else if (!pipButton.isConnected) document.querySelector("ytmusic-nav-bar #right-content")?.prepend(pipButton);
   if (has("stillthere")) document.querySelector("ytmusic-you-there-renderer button")?.click();
   if (has("disliked")) {
     const song = navigator.mediaSession.metadata?.title ?? "";
@@ -262,6 +276,7 @@ window.tskSet = next => {
     video.volume = heard;
     if (!video.paused) connect(video);
     if (!has("speed")) { rate = 1; video.playbackRate = 1; }
+    if (!has("pip") && document.pictureInPictureElement) document.exitPictureInPicture();
     if (video.tskGain && !has("fade")) video.tskGain.gain.value = 1;
   }
   window.tskMoon(moon);

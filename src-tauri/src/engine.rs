@@ -76,14 +76,13 @@ fn create(app: &AppHandle, data: &Path, index: usize) -> Result<(), String> {
     } else {
         builder = builder.initialization_script(include_str!("spotify.js"));
     }
-    let adblock = if name == "ytmusic" { "adblock" } else { "adblock-spotify" };
-    // Extensions are a WebView2 feature; left off, an installed one stays inactive.
-    if cfg!(windows) && enabled.iter().any(|p| p == adblock) && crate::ubol::installed(data) {
-        builder = builder.browser_extensions_enabled(true).extensions_path(data.join("extensions"));
-    }
+    let ads = enabled.iter().any(|p| p == adblock_id(name));
+    crate::adblock::set(name, ads);
+    builder = builder.initialization_script(format!("(() => {{ const initial = {ads};\n{}\n}})();", include_str!("adblock.js")));
     let web = window
         .add_child(builder, LogicalPosition::new(GAP, TOP), LogicalSize::new(1.0, 1.0))
         .map_err(|e| format!("Could not start WebView2: {e}"))?;
+    crate::adblock::install(&web, name);
     if let Some(zoom) = saved_zoom(data) {
         let _ = web.set_zoom(f64::from(zoom) / 100.0);
     }
@@ -140,10 +139,20 @@ pub fn saved_zoom(data: &Path) -> Option<i32> {
 /// Sends the saved plugin list to the open page, so changes apply at once.
 pub fn apply_plugins(app: &AppHandle) {
     let _ = app.emit_to("main", "plugins-changed", ());
-    let (Some(web), Ok(data)) = (app.get_webview("ytmusic"), crate::data_dir(app)) else { return };
-    if let Ok(list) = serde_json::to_string(&enabled_plugins(&data)) {
+    let Ok(data) = crate::data_dir(app) else { return };
+    let enabled = enabled_plugins(&data);
+    for web in all(app) {
+        let ads = enabled.iter().any(|p| p == adblock_id(web.label()));
+        crate::adblock::set(web.label(), ads);
+        let _ = web.eval(&format!("window.tskAds?.({ads})"));
+    }
+    if let (Some(web), Ok(list)) = (app.get_webview("ytmusic"), serde_json::to_string(&enabled)) {
         let _ = web.eval(&format!("window.tskSet?.({list})"));
     }
+}
+
+fn adblock_id(service: &str) -> &'static str {
+    if service == "spotify" { "adblock-spotify" } else { "adblock" }
 }
 
 static AWAKE: AtomicBool = AtomicBool::new(true);

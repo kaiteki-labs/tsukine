@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
@@ -6,8 +6,8 @@ import logo from "./assets/logo.png";
 import { applyTheme, useNowPlaying } from "./shared";
 
 const info: Record<string, [string, string]> = {
-  adblock: ["Ad blocking", "uBlock Origin Lite. Against YouTube’s terms. Restart to apply"],
-  "adblock-spotify": ["Ad blocking", "Spotify suspends accounts for this. Restart to apply"],
+  adblock: ["Ad blocking", "Strips ads and skips any that slip through. Against YouTube’s terms"],
+  "adblock-spotify": ["Ad blocking", "Blocks banners and mutes audio ads. Spotify suspends accounts for this"],
   visualizer: ["Visuals", "Bars that move with the music; press V for moon view"], petals: ["Visuals", "Petals drift over the page"], glow: ["Visuals", "Soft light from the current cover"],
   resume: ["Playback", "Reopens your last song and playlist where you left off"],
   stillthere: ["Playback", "Closes the prompt so music carries on"], disliked: ["Playback", "Moves past songs you thumbed down"],
@@ -23,19 +23,11 @@ function Plugins() {
   const [list, setList] = useState<[string, string][]>([]);
   const [on, setOn] = useState<string[]>([]);
   const [query, setQuery] = useState("");
-  const [restart, setRestart] = useState(false);
-  const first = useRef<string>();
   const [error, setError] = useState("");
   const fail = (e: unknown) => setError(String(e));
   useEffect(() => {
     invoke<[string, string][]>("plugin_list").then(setList, fail);
-    const read = () => invoke<string[]>("get_plugins").then(list => {
-      // Ad blocking is loaded at startup, so a change to it needs a restart.
-      const blocking = list.filter(x => x.startsWith("adblock")).sort().join();
-      first.current ??= blocking;
-      setRestart(blocking !== first.current);
-      setOn(list);
-    }, fail);
+    const read = () => invoke<string[]>("get_plugins").then(setOn, fail);
     read();
     const off = listen("plugins-changed", read);
     return () => { off.then(stop => stop()); };
@@ -59,7 +51,6 @@ function Plugins() {
         </div>
       </section>;
     })}
-    {restart && <div className="apply">Restart to apply ad blocking.<button className="primary" onClick={() => invoke("restart")}>Restart now</button></div>}
   </>;
 }
 

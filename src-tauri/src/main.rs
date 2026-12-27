@@ -5,7 +5,7 @@ mod update;
 mod mini;
 mod notify;
 mod presence;
-mod ubol;
+mod adblock;
 mod menu;
 
 use presence::{Presence, Settings};
@@ -28,15 +28,7 @@ fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
 // Async on purpose: creating a webview in a sync command can deadlock on Windows.
 #[tauri::command]
 async fn show_player(app: AppHandle, visible: bool, provider: String) -> Result<(), String> {
-    let data = data_dir(&app)?;
-    let adblock = if provider == "spotify" { "adblock-spotify" } else { "adblock" };
-    let mut warning = None;
-    if app.get_webview(&provider).is_none() && engine::enabled_plugins(&data).iter().any(|p| p == adblock) && ubol::stale(&data) {
-        // An older copy still works if the refresh fails.
-        warning = ubol::install(&data).await.err().filter(|_| !ubol::installed(&data));
-    }
-    engine::show(&app, visible, &data, &provider)?;
-    warning.map_or(Ok(()), Err)
+    engine::show(&app, visible, &data_dir(&app)?, &provider)
 }
 
 #[tauri::command]
@@ -140,6 +132,8 @@ fn main() {
             let settings = get_discord(app.handle().clone());
             app.state::<Presence>().configure(settings);
             menu::tray(app.handle())?;
+            // Left over from the old extension-based ad blocker.
+            if let Ok(data) = data_dir(app.handle()) { let _ = fs::remove_dir_all(data.join("extensions")); }
             notify::register(app.handle());
             for (keys, action) in [("ctrl+alt+shift+space", "play"), ("ctrl+alt+shift+right", "next"), ("ctrl+alt+shift+left", "prev")] {
                 // Ignore failures: another app may already own the shortcut.

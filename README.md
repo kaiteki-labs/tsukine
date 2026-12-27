@@ -6,124 +6,240 @@
 
 **YouTube Music and Spotify in one Windows desktop app.**
 
-[Download](https://github.com/kaiteki-labs/tsukine/releases/latest) · [Features](#features) · [Privacy](#privacy) · [Build](#build-from-source)
+[![Latest release](https://img.shields.io/github/v/release/kaiteki-labs/tsukine)](https://github.com/kaiteki-labs/tsukine/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078d4)
+
+[Download](https://github.com/kaiteki-labs/tsukine/releases/latest) · [Features](#features) · [Plugins](#plugins) · [Privacy](#privacy-and-data) · [Build](#build-from-source)
 
 </div>
 
-Tsukine shows the real YouTube Music and Spotify web players inside its own window, with your own sign-in, and adds lyrics, a mini player, plugins and more. It is built with Tauri 2 and WebView2.
+---
 
-> Tsukine is unofficial. It is not affiliated with Google, YouTube or Spotify.
+## Contents
 
-## Install
+- [Overview](#overview)
+- [Installation](#installation)
+- [Getting started](#getting-started)
+- [Features](#features)
+- [Plugins](#plugins)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Ad blocking](#ad-blocking)
+- [Privacy and data](#privacy-and-data)
+- [Portable mode](#portable-mode)
+- [Troubleshooting](#troubleshooting)
+- [How it works](#how-it-works)
+- [Build from source](#build-from-source)
+- [License](#license)
+
+## Overview
+
+Tsukine is a desktop client that shows the official YouTube Music and Spotify web players inside its own window. You sign in with your own account, and your library, playlists and recommendations stay as they are. Around the players, Tsukine adds synced lyrics, a mini player, themes, plugins, system-wide shortcuts and integrations with Discord and ListenBrainz.
+
+It is built with [Tauri 2](https://tauri.app/), React and Rust, and renders through Microsoft Edge WebView2.
+
+> Tsukine is an unofficial project. It is not affiliated with, or endorsed by, Google, YouTube or Spotify.
+
+## Installation
+
+**Requirements:** Windows with the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which most up-to-date PCs already have.
 
 1. Open the [latest release](https://github.com/kaiteki-labs/tsukine/releases/latest).
-2. Download the `-setup.exe` installer, or `tsukine.exe` to run it without installing.
-3. Start Tsukine and sign in to YouTube Music or Spotify.
+2. Download one of these files:
 
-You need Windows with the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which most up-to-date PCs already have. The app is not code-signed, so Windows SmartScreen may warn you the first time.
+   | File | Use it to |
+   |---|---|
+   | `…-setup.exe` | Install Tsukine (recommended) |
+   | `tsukine.exe` | Run it without installing |
+
+3. Run the file. Tsukine is not code-signed, so Windows SmartScreen may show a warning the first time.
+
+### Updating
+
+Tsukine checks for a new version at launch and every few hours. When one is available, an **Update** button appears in the title bar. It downloads the update, verifies its signature, installs it and restarts the app.
+
+## Getting started
+
+1. Choose **YT Music** or **Spotify** in the title bar.
+2. Sign in on the page, as you would in a browser.
+3. Play something.
+
+The title bar gives you everything else:
+
+| Control | What it does |
+|---|---|
+| Back, Forward, Reload | Navigate the current player |
+| **Playback** menu | Play, skip, shuffle, repeat, like (YouTube Music) and sleep timer |
+| **View** menu | Lyrics, mini player, moon view, full screen, always on top and zoom |
+| **Go** menu | Switch service and jump to Home, Explore or Library |
+| **Plugins** menu | Turn plugins on and off |
+| **Options** menu | Settings, start with Windows, restart and quit |
+| Music, Lyrics, Settings | Switch between Tsukine's three screens (`Esc` returns to Music) |
+
+Closing the window does not quit Tsukine: the music keeps playing in the system tray. Right-click the tray icon to control playback, or choose **Quit**.
 
 ## Features
 
-**Player**
-- Switch between YouTube Music and Spotify from the title bar. Only one plays at a time.
-- Synced lyrics. On YouTube Music, click a line to jump to it.
-- Mini player and always on top
-- Closing the window keeps the music playing in the tray
-- Sleep timer: 15, 30 or 60 minutes
-- Listening history with your top artists, kept on your PC
+### Two services, one window
+YouTube Music and Spotify each keep their own session. Starting playback on one pauses the other.
 
-**Look**
-- Five themes: Sakura, Midnight, OLED black, Graphite and Light
-- Audio visualiser, moon view, falling petals and cover art glow (YouTube Music)
-- Custom CSS for YouTube Music (restart to apply)
+### Lyrics
+The Lyrics screen shows the cover art, playback controls and lyrics from [LRCLIB](https://lrclib.net/). Synced lyrics follow the song; if only plain text exists, it is shown instead. On YouTube Music, click a synced line to jump to that point.
 
-**System**
-- Remembers window size, position and zoom
-- Song notifications, start with Windows, full screen
-- Discord status (off by default, no setup needed)
-- ListenBrainz scrobbling with your user token
-- In-app updates, verified against the project's signing key
+### Mini player
+A small window that stays on top, with the cover, track name, progress and playback controls.
+
+### Listening history
+**Settings → History** lists what you played, your top five artists, and lets you play a song again. The history keeps about the last 500 songs, stays on your PC and can be cleared at any time.
+
+### Themes and custom CSS
+Choose Sakura, Midnight, OLED black, Graphite or Light in **Settings → Appearance**. You can also add your own CSS for the YouTube Music page; restart Tsukine to apply it.
+
+### Moon view and visuals
+With the audio visualiser on, press `V` in YouTube Music for moon view: the cover art surrounded by bars that move with the music. Falling petals and cover art glow are separate plugins.
+
+### Discord status
+Turn it on in **Settings → Connections** to show the current song on your Discord profile. No setup is needed, and you can choose whether to show a listen button or keep the status while paused. The Discord desktop app must be running.
+
+### ListenBrainz scrobbling
+Paste your user token in **Settings → Connections**. A song longer than 30 seconds is submitted after half of it, or 4 minutes, has played.
+
+### Sleep timer
+Pause playback after 15, 30 or 60 minutes from the **Playback** menu.
 
 ## Plugins
 
-Plugins work on YouTube Music (ad blocking also covers Spotify). Turn them on in **Settings → Plugins** or the **Plugins** menu. They apply without a restart.
+Turn plugins on in **Settings → Plugins** or from the **Plugins** menu. Changes apply immediately. Unless noted, they work on YouTube Music.
 
-| Group | Plugins |
+| Plugin | What it does |
 |---|---|
-| Playback | Resume last song, no autoplay on launch, skip disliked songs, dismiss “Are you still there?”, playback speed, [SponsorBlock](https://sponsor.ajay.app/), skip silence |
-| Audio | Exponential volume, compressor, bass, vocal and treble boost, fade between songs |
-| Visuals | Audio visualiser, falling sakura petals, cover art glow |
-| Appearance | Sakura theme, album colours, performance mode |
-| Extras | Picture-in-picture (button in the top bar or `\`), song change notifications |
-
-Optional ad blocking is covered [below](#ad-blocking).
+| **Playback** | |
+| Resume last song | Reopens your last song and playlist where you left off |
+| Don't start playing on launch | Stays paused until you press play |
+| Skip disliked songs | Moves past songs you gave a thumbs down |
+| Dismiss “Are you still there?” | Closes the prompt so music continues |
+| Playback speed | Slower or faster with `[` and `]` |
+| SponsorBlock | Skips non-music parts using [SponsorBlock](https://sponsor.ajay.app/) data |
+| Skip silence | Jumps over quiet gaps |
+| **Audio** | |
+| Exponential volume | Finer control at low volume |
+| Audio compressor | Evens out loud and quiet songs |
+| Bass, vocal and treble boost | Raises the low, middle or high range |
+| Fade between songs | Fades each song in and out |
+| **Visuals** | |
+| Audio visualiser | Bars that move with the music, and moon view |
+| Falling sakura petals | Petals drift over the page |
+| Cover art glow | Soft light from the current cover |
+| **Appearance** | |
+| Sakura theme | Plum and pink colours for YouTube Music |
+| Album colours | Background follows the cover art |
+| Performance mode | Turns off animations and blur |
+| **Extras** | |
+| Picture-in-picture | Floating video window, from the top bar button or `\` |
+| Notify on song change | Windows notification when Tsukine is in the background (both services) |
+| **Ad blocking** | |
+| Block ads on YouTube Music / Spotify | See [Ad blocking](#ad-blocking) (one switch per service) |
 
 ## Keyboard shortcuts
 
-| Keys | Action | Works |
+| Keys | Action | Where |
 |---|---|---|
-| `Ctrl`+`Alt`+`Shift`+`Space` | Play / pause | Anywhere |
-| `Ctrl`+`Alt`+`Shift`+`←` / `→` | Previous / next | Anywhere |
-| `V` | Moon view (visualiser on) | In YouTube Music |
-| `[` / `]` | Slower / faster (speed plugin on) | In YouTube Music |
-| `\` | Picture-in-picture (plugin on) | In YouTube Music |
+| `Ctrl`+`Alt`+`Shift`+`Space` | Play / pause | Anywhere in Windows |
+| `Ctrl`+`Alt`+`Shift`+`→` | Next song | Anywhere in Windows |
+| `Ctrl`+`Alt`+`Shift`+`←` | Previous song | Anywhere in Windows |
+| `V` | Moon view (visualiser on) | YouTube Music |
+| `[` / `]` | Slower / faster (speed plugin on) | YouTube Music |
+| `\` | Picture-in-picture (plugin on) | YouTube Music |
+| `Esc` | Back to the Music screen | Lyrics and Settings |
 
-## Privacy
+## Ad blocking
 
-Your listening history and settings stay on your PC. Tsukine contacts these services besides YouTube Music and Spotify:
+Ad blocking is **off by default**, with a separate switch for each service. Turning it on shows a warning that you must accept.
+
+> [!WARNING]
+> Blocking ads breaks the terms of service of YouTube and Spotify. Spotify can suspend or close your account, and YouTube can block playback or act against your account. The developer takes no responsibility for any ban, suspension or loss. You use it entirely at your own risk.
+
+No extension or filter list is downloaded. The blocking is part of Tsukine and works in three layers:
+
+1. **Network:** requests to `doubleclick.net`, `googlesyndication.com`, `googleadservices.com` and YouTube's ad and ad-tracking paths get an empty response ([`adblock.rs`](src-tauri/src/adblock.rs)).
+2. **Page:** a script stops the page's own ad and tracking requests and hides ad banners and promos. On YouTube Music it also removes ad entries from the player data before the player reads them ([`adblock.js`](src-tauri/src/adblock.js)).
+3. **Fallback:** an ad that still plays is muted. On YouTube Music, Tsukine also jumps to its end and presses the skip button.
+
+**Limits**
+
+- Spotify audio ads are muted, not skipped. Spotify's own ad service is left alone because blocking it can leave the player paused for good.
+- The blocked addresses and page elements are fixed in the code. If a site changes, ads can get through until Tsukine is updated.
+
+## Privacy and data
+
+Tsukine keeps its settings and listening history on your PC. Besides YouTube Music and Spotify, it contacts these services:
 
 | Service | When | What is sent |
 |---|---|---|
 | GitHub | At launch and every few hours | A request for the latest version |
-| [LRCLIB](https://lrclib.net/) | When you open Lyrics | Song title and artist |
+| LRCLIB | When you open Lyrics | Song title and artist |
 | SponsorBlock | Plugin on | Video ID |
 | ListenBrainz | Token saved | Title, artist, time and your token |
 | Discord (the app on your PC) | Status on | Song details, cover link and song link |
 
+The YouTube Music and Spotify pages have no access to Tsukine's internal commands.
+
+### Where data is stored
+
+Most data is in `%LOCALAPPDATA%\app.tsukine.music`:
+
+| Folder | Contents |
+|---|---|
+| `config` | Plugins, Discord settings, custom CSS, zoom level and history |
+| `profiles` | Your YouTube Music and Spotify sign-ins |
+
 ## Portable mode
 
-Create an empty file named `portable` next to `tsukine.exe`. Sign-ins, plugins, history and most settings are then saved in a `TsukineData` folder beside it.
+Create an empty file named `portable` next to `tsukine.exe`. Sign-ins and the `config` files are then saved in a `TsukineData` folder beside it.
 
-Some data still stays in your Windows user profile, including the theme and the ListenBrainz token. A portable copy does not update itself: the **Update** button opens the download page.
+Some data still stays in your Windows user profile, including the chosen theme and the ListenBrainz token. A portable copy does not update itself: the **Update** button opens the download page.
 
-## Ad blocking
+## Troubleshooting
 
-Ad blocking is **off by default** and built into Tsukine, with a separate switch for each service. It applies without a restart.
+| Problem | What to try |
+|---|---|
+| The window closed but music still plays | Tsukine is in the tray. Right-click its icon and choose **Quit**. |
+| Global shortcuts do nothing | Another app may already use the same keys. |
+| Discord status does not appear | Start the Discord desktop app and check the status in **Settings → Connections**. |
+| No lyrics for a song | LRCLIB has no match for that title and artist. |
+| Custom CSS has no effect | Save it, then restart Tsukine. |
+| Ads get through | Update Tsukine, then reload the page. |
 
-### How it works
+Still stuck? [Open an issue](https://github.com/kaiteki-labs/tsukine/issues).
 
-No extension or filter list is downloaded. The blocking is Tsukine's own code, in three layers:
+## How it works
 
-1. **Network:** WebView2 intercepts requests to `doubleclick.net`, `googlesyndication.com`, `googleadservices.com` and YouTube’s ad and ad-tracking paths, and answers them with an empty response ([`adblock.rs`](src-tauri/src/adblock.rs)).
-2. **Page:** a script stops the page's own ad and tracking requests and hides ad banners and promos. On YouTube Music it also removes ad entries from the player data before the player reads them ([`adblock.js`](src-tauri/src/adblock.js)).
-3. **Fallback:** if an ad still plays, it is muted. On YouTube Music, Tsukine also jumps to its end and presses the skip button.
+Tsukine's title bar, lyrics, settings and mini player are a React interface. Each music service runs in its own separate WebView2 view below the title bar. A Rust backend manages the window, tray, menus, updates and integrations. Small scripts added to each player provide the plugins and report the current song.
 
-### Limits
-
-- **Spotify ads are not skipped.** Spotify’s own ad service is deliberately left alone, because blocking it can leave the player paused for good. Audio ads are muted and play to the end.
-- The lists of addresses and page elements are fixed in the code. If YouTube or Spotify change their sites, ads can get through until Tsukine is updated.
-
-> [!WARNING]
-> Blocking ads breaks the terms of service of YouTube and Spotify. Spotify can suspend or close your account, and YouTube can block playback or act against your account. The developer takes no responsibility for any ban, suspension or loss. You use it entirely at your own risk.
+| Path | Contents |
+|---|---|
+| `src/` | React and TypeScript interface |
+| `src-tauri/src/` | Rust backend and the scripts added to the players |
+| `scripts/` | Updater setup and release tools |
 
 ## Build from source
 
 You need [Rust](https://rustup.rs/), Microsoft C++ Build Tools and [Node.js](https://nodejs.org/) LTS.
 
 ```sh
+git clone https://github.com/kaiteki-labs/tsukine.git
+cd tsukine
 npm install
 npm run tauri dev      # run in development
 npm run tauri build    # output in src-tauri/target/release
 ```
 
-### Project layout
+Run the Rust tests with:
 
-| Path | Contents |
-|---|---|
-| `src/` | React and TypeScript interface: title bar, lyrics, mini player, settings |
-| `src-tauri/src/` | Rust backend and the scripts injected into the players |
-| `scripts/` | Updater setup and release tools |
+```sh
+cargo test --manifest-path src-tauri/Cargo.toml
+```
 
-## Licence
+## License
 
-[MIT](LICENSE)
+Tsukine is released under the [MIT License](LICENSE).

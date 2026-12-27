@@ -30,7 +30,7 @@ Needs Rust, Microsoft C++ Build Tools and Node.js LTS.
     npm run tauri build    # exe in src-tauri/target/release
 
 ## Updates and releases
-Installed copies show an **Update** button and update themselves. One-time setup: `npm run setup-updater`, add the printed secrets on GitHub, then release with `npm run release 0.8.0`.
+Installed copies show an **Update** button and update themselves.
 Downloads: https://github.com/kaiteki-labs/tsukine/releases
 
 ## Licence

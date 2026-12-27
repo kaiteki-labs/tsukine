@@ -7,7 +7,7 @@
 **YouTube Music and Spotify in one Windows desktop app.**
 
 [![Latest release](https://img.shields.io/github/v/release/kaiteki-labs/tsukine)](https://github.com/kaiteki-labs/tsukine/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078d4)
 
 [Download](https://github.com/kaiteki-labs/tsukine/releases/latest) · [Features](#features) · [Plugins](#plugins) · [Privacy](#privacy-and-data) · [Build](#build-from-source)
@@ -242,4 +242,24 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 ## License
 
-Tsukine is released under the [MIT License](LICENSE).
+Copyright © 2026 ghostyx1337
+
+Tsukine's source code is free software under the [GNU General Public License, version 3](LICENSE) (GPL-3.0-only). You may use, study, change and share it. If you distribute it, modified or not, you must do so under the same license and make the source code available. It comes with no warranty.
+
+Versions up to and including 0.9.0 were released under the MIT License, and those copies remain available under it.
+
+### Name and logo
+
+**The GPL license above does not apply to the Tsukine name or artwork.** The names “Tsukine” and “月音”, the logos and the app icons are reserved, to the extent the law allows. As permitted by section 7(e) of the GPL, no trademark rights are granted.
+
+Without written permission, you may not:
+
+- use the name, logos or icons for a fork, a modified build or another product
+- use them in a way that suggests your project is official or endorsed by Tsukine
+
+You may:
+
+- share unmodified copies of the official releases
+- say that your project is “based on Tsukine”
+
+If you distribute a modified version, give it a different name and replace the artwork, including the files in `src/assets/`, `src-tauri/icons/` and `tsukine-icon.png`.

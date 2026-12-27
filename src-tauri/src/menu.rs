@@ -4,7 +4,7 @@ use tauri_plugin_autostart::ManagerExt;
 use std::fs;
 use tauri::{menu::{CheckMenuItem, MenuEvent, MenuItem, PredefinedMenuItem, Submenu}, tray::TrayIconBuilder, AppHandle, Emitter, Manager, Wry};
 
-pub const PLUGINS: [(&str, &str); 23] = [("adblock", "Block ads on YouTube Music (restart)"), ("adblock-spotify", "Block ads on Spotify (restart)"), 
+pub const PLUGINS: [(&str, &str); 23] = [("adblock", "Block ads on YouTube Music"), ("adblock-spotify", "Block ads on Spotify"), 
     ("resume", "Resume last song on launch"), ("visualizer", "Audio visualiser"), ("petals", "Falling sakura petals"), ("glow", "Cover art glow"), ("theme", "Sakura theme"), ("speed", "Playback speed with [ and ]"), ("stillthere", "Dismiss “Are you still there?”"),
     ("disliked", "Skip disliked songs"), ("volume", "Exponential volume slider"), ("compressor", "Audio compressor"),
     ("bass", "Bass boost"), ("vocal", "Vocal boost"), ("treble", "Treble boost"), ("noautoplay", "Don’t start playing on launch"),

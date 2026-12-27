@@ -1,6 +1,6 @@
 [package]
 name = "tsukine"
-version = "0.7.0"
+version = "0.8.0"
 edition = "2021"
 
 [build-dependencies]
@@ -17,9 +17,6 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"
 open = "5"
 notify-rust = "4"
-sha2 = "0.10"
-zip = { version = "2", default-features = false, features = ["deflate"] }
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots"] }
 tauri-plugin-updater = "2"
 
 [profile.release]
@@ -28,3 +25,7 @@ lto = true
 codegen-units = 1
 opt-level = "s"
 panic = "abort"
+
+[target."cfg(windows)".dependencies]
+webview2-com = "0.39"
+windows = "0.62"

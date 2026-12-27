@@ -16,7 +16,7 @@ Not affiliated with Google or YouTube.
 - Checks GitHub for new releases on launch
 - Audio visualiser and moon view, falling petals, cover art glow
 - YouTube Music and Spotify, one playing at a time
-- Optional ad blocking with [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) (GPL-3, downloaded when you turn it on). Blocking ads is against the services' terms; Spotify suspends accounts for it
+- Optional built-in ad blocking (request filtering plus in-page scripts). Blocking ads is against the services' terms; Spotify suspends accounts for it
 - One-click updates, and a local listening history
 - Tray controls; closing the window keeps the music playing
 - Optional Discord Rich Presence (paste your application ID in Settings)

@@ -90,8 +90,18 @@ Some data still stays in your Windows user profile, including the theme and the 
 
 Ad blocking is **off by default** and built into Tsukine, with a separate switch for each service. It applies without a restart.
 
-- **YouTube Music:** blocks ad requests, removes ads from the page, and mutes and skips any that get through.
-- **Spotify:** blocks some ad requests, hides ad banners and mutes audio ads. Audio ads are not skipped.
+### How it works
+
+No extension or filter list is downloaded. The blocking is Tsukine's own code, in three layers:
+
+1. **Network:** WebView2 intercepts requests to `doubleclick.net`, `googlesyndication.com`, `googleadservices.com` and YouTube’s ad and ad-tracking paths, and answers them with an empty response ([`adblock.rs`](src-tauri/src/adblock.rs)).
+2. **Page:** a script stops the page's own ad and tracking requests and hides ad banners and promos. On YouTube Music it also removes ad entries from the player data before the player reads them ([`adblock.js`](src-tauri/src/adblock.js)).
+3. **Fallback:** if an ad still plays, it is muted. On YouTube Music, Tsukine also jumps to its end and presses the skip button.
+
+### Limits
+
+- **Spotify ads are not skipped.** Spotify’s own ad service is deliberately left alone, because blocking it can leave the player paused for good. Audio ads are muted and play to the end.
+- The lists of addresses and page elements are fixed in the code. If YouTube or Spotify change their sites, ads can get through until Tsukine is updated.
 
 > [!WARNING]
 > Blocking ads breaks the terms of service of YouTube and Spotify. Spotify can suspend or close your account, and YouTube can block playback or act against your account. The developer takes no responsibility for any ban, suspension or loss. You use it entirely at your own risk.
@@ -113,16 +123,6 @@ npm run tauri build    # output in src-tauri/target/release
 | `src/` | React and TypeScript interface: title bar, lyrics, mini player, settings |
 | `src-tauri/src/` | Rust backend and the scripts injected into the players |
 | `scripts/` | Updater setup and release tools |
-
-### Publish a release
-
-Run `npm run setup-updater` once, add the private key to the repository secrets as it tells you, and commit the public key. Then:
-
-```sh
-npm run release 0.8.0
-```
-
-This sets the version, commits all changes, tags and pushes. GitHub Actions builds the installer and publishes the release.
 
 ## Licence
 

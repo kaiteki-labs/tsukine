@@ -77,7 +77,7 @@ fn create(app: &AppHandle, data: &Path, index: usize) -> Result<(), String> {
         builder = builder.initialization_script(include_str!("spotify.js"));
     }
     let ads = enabled.iter().any(|p| p == adblock_id(name));
-    crate::adblock::set(name, ads);
+    crate::adblock::set(app, name, ads);
     builder = builder.initialization_script(format!("(() => {{ const initial = {ads};\n{}\n}})();", include_str!("adblock.js")));
     let web = window
         .add_child(builder, LogicalPosition::new(GAP, TOP), LogicalSize::new(1.0, 1.0))
@@ -143,8 +143,13 @@ pub fn apply_plugins(app: &AppHandle) {
     let enabled = enabled_plugins(&data);
     for web in all(app) {
         let ads = enabled.iter().any(|p| p == adblock_id(web.label()));
-        crate::adblock::set(web.label(), ads);
+        crate::adblock::set(app, web.label(), ads);
         let _ = web.eval(&format!("window.tskAds?.({ads})"));
+        if let (true, Ok(url)) = (ads, web.url()) {
+            if let Ok(list) = serde_json::to_string(&crate::adblock::cosmetic(url.as_str())) {
+                let _ = web.eval(&format!("window.tskCosmetic?.({list})"));
+            }
+        }
     }
     if let (Some(web), Ok(list)) = (app.get_webview("ytmusic"), serde_json::to_string(&enabled)) {
         let _ = web.eval(&format!("window.tskSet?.({list})"));

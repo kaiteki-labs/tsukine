@@ -152,6 +152,36 @@ function History() {
   </>;
 }
 
+const actions = [["play", "Play / pause"], ["next", "Next song"], ["prev", "Previous song"]] as const;
+function Shortcuts() {
+  const [keys, setKeys] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+  useEffect(() => { invoke<Record<string, string>>("get_shortcuts").then(setKeys, e => setError(String(e))); }, []);
+  const save = (next: Record<string, string>) =>
+    invoke("set_shortcuts", { shortcuts: next }).then(() => { setKeys(next); setError(""); }, e => setError(String(e)));
+  const record = (name: string, e: React.KeyboardEvent) => {
+    if (e.key === "Tab") return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (["Control", "Shift", "Alt", "AltGraph", "Meta", "Escape"].includes(e.key)) return;
+    // keyCode follows the keyboard layout (AZERTY included) for letters and digits.
+    const key = e.keyCode >= 48 && e.keyCode <= 90 ? String.fromCharCode(e.keyCode) : e.code;
+    const held = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Super"].filter(Boolean);
+    if (!held.length && !/^(F\d+$|Media)/.test(key)) return setError("Hold Ctrl, Alt, Shift or the Windows key too.");
+    save({ ...keys, [name]: [...held, key].join("+") });
+  };
+  return <>
+    <h1>Shortcuts</h1>
+    <p>They work even when Tsukine is in the background. Click a box, then press the keys you want.</p>
+    {actions.map(([name, label]) => <div className="row shortcut" key={name}>
+      <span>{label}</span>
+      <input readOnly aria-label={`${label} shortcut`} value={keys[name] || "None"} onKeyDown={e => record(name, e)} />
+      <button onClick={() => save({ ...keys, [name]: "" })}>Clear</button>
+    </div>)}
+    {error && <p role="alert">{error}</p>}
+  </>;
+}
+
 const About = () => {
   const [version, setVersion] = useState("");
   useEffect(() => { getVersion().then(setVersion); }, []);
@@ -159,11 +189,11 @@ const About = () => {
   <img src={logo} alt="" />
   <h1>Tsukine <span lang="ja">月音</span></h1>
   <p>Version {version}. An unofficial YouTube Music client, not affiliated with Google or YouTube.</p>
-  <p>Ctrl+Alt+Shift with Space plays or pauses; with the arrow keys it changes song.</p>
+  <p>Change the keyboard shortcuts under Shortcuts.</p>
   </div>;
 };
 
-const pages = { Plugins, Appearance, Connections: () => <><h1>Connections</h1><Discord /><Scrobbling /></>, History, About };
+const pages = { Plugins, Appearance, Connections: () => <><h1>Connections</h1><Discord /><Scrobbling /></>, Shortcuts, History, About };
 
 export default function Settings() {
   const [page, setPage] = useState<keyof typeof pages>("Plugins");

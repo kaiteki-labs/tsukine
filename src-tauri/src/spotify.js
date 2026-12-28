@@ -16,6 +16,7 @@
       playing, title: media.title, artist: media.artist, album: media.album || "", art: media.artwork.at(-1)?.src || "",
       url: find("now-playing-widget")?.querySelector('a[href*="/track/"], a[href*="/album/"]')?.href || "",
       duration: seconds("playback-duration"),
+      volume: Math.round(100 * (document.querySelector('[data-testid="volume-bar"] input')?.value ?? 1)),
     };
     const key = JSON.stringify(data), mark = playing ? Date.now() / 1000 - position : position;
     if (key === lastKey && Math.abs(mark - lastMark) < 4) return;

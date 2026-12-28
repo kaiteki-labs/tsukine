@@ -1,6 +1,6 @@
 {
   "productName": "Tsukine",
-  "version": "0.9.0",
+  "version": "0.8.0",
   "identifier": "app.tsukine.music",
   "build": {
     "beforeDevCommand": "npm run dev",

@@ -101,10 +101,10 @@ function App() {
   return (
     <div className="app">
       <nav className="titlebar">
-        <img src={icon} alt="Tsukine" />
-        <Btn icon="back" label="Back" disabled={page !== "music"} onClick={() => nav("back")} />
-        <Btn icon="forward" label="Forward" disabled={page !== "music"} onClick={() => nav("forward")} />
-        <Btn icon="reload" label="Reload" disabled={page !== "music"} onClick={() => nav("reload")} />
+        <img src={icon} alt="Tsukine" data-tauri-drag-region />
+        <Btn className="nav" icon="back" label="Back" disabled={page !== "music"} onClick={() => nav("back")} />
+        <Btn className="nav" icon="forward" label="Forward" disabled={page !== "music"} onClick={() => nav("forward")} />
+        <Btn className="nav" icon="reload" label="Reload" disabled={page !== "music"} onClick={() => nav("reload")} />
         {["Playback", "View", "Go", "Plugins", "Options"].map(name =>
           <button key={name} onClick={() => invoke("open_menu", { name: name.toLowerCase() }).catch(fail)}>{name}</button>)}
         <div className="now" data-tauri-drag-region>{now && <span>{now.art && <img src={now.art} alt="" />}<em><b>{now.title}</b>&ensp;{now.artist}</em>{now.playing && <i className="eq" aria-label="Playing"><s /><s /><s /></i>}</span>}</div>

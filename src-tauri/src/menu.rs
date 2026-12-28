@@ -21,14 +21,17 @@ const GROUPS: [(&str, &[&str]); 6] = [
     ("Extras", &["pip", "notify"]),
 ];
 
-type Entry = (&'static str, &'static str, &'static str); // id, label, shortcut
+type Entry<'a> = (&'a str, &'a str, &'a str); // id, label, shortcut
 
 fn add(app: &AppHandle, menu: &Submenu<Wry>, entries: &[Entry]) -> tauri::Result<()> {
     for (id, text, keys) in entries {
         if id.is_empty() {
             menu.append(&PredefinedMenuItem::separator(app)?)?;
         } else {
-            menu.append(&MenuItem::with_id(app, *id, *text, true, (!keys.is_empty()).then_some(*keys))?)?;
+            // A shortcut the menu can't display must not stop the menu from opening.
+            let item = MenuItem::with_id(app, *id, *text, true, (!keys.is_empty()).then_some(*keys))
+                .or_else(|_| MenuItem::with_id(app, *id, *text, true, None::<&str>))?;
+            menu.append(&item)?;
         }
     }
     Ok(())
@@ -52,8 +55,9 @@ fn build(app: &AppHandle, name: &str) -> tauri::Result<Submenu<Wry>> {
     let sep: Entry = ("", "", "");
     match name {
         "playback" => {
-            add(app, &root, &[("play", "Play / Pause", "Ctrl+Alt+Shift+Space"), ("next", "Next", "Ctrl+Alt+Shift+Right"),
-                ("prev", "Previous", "Ctrl+Alt+Shift+Left"), sep, ("shuffle", "Shuffle", ""), ("repeat", "Repeat", ""), ("like", "Like", ""), sep])?;
+            let keys = crate::shortcuts::get_shortcuts(app.clone());
+            add(app, &root, &[("play", "Play / Pause", &keys.play), ("next", "Next", &keys.next),
+                ("prev", "Previous", &keys.prev), sep, ("shuffle", "Shuffle", ""), ("repeat", "Repeat", ""), ("like", "Like", ""), sep])?;
             add(app, &sub(app, &root, "Sleep timer")?, &[("sleep15", "15 minutes", ""), ("sleep30", "30 minutes", ""), ("sleep60", "1 hour", ""), sep, ("sleep0", "Off", "")])?;
         }
         "view" => {
@@ -167,6 +171,7 @@ pub fn show_window(app: &AppHandle) {
     if let Some(w) = app.get_window("main") {
         let _ = w.show();
         let _ = w.unminimize();
+        mini::keep_on_screen(&w);
         let _ = w.set_focus();
         engine::set_in_tray(app, false);
     }

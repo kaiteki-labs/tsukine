@@ -5,14 +5,14 @@ mod update;
 mod mini;
 mod notify;
 mod presence;
+mod shortcuts;
 mod adblock;
 mod menu;
 
 use presence::{Presence, Settings};
 use std::{fs, path::PathBuf};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
-use std::sync::atomic::{AtomicU32, Ordering};
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use tauri::{AppHandle, Manager, State, WindowEvent};
 
 /// Portable mode: a file named `portable` next to the exe keeps all data beside it.
@@ -28,6 +28,11 @@ fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
 // Async on purpose: creating a webview in a sync command can deadlock on Windows.
 #[tauri::command]
 async fn show_player(app: AppHandle, visible: bool, provider: String) -> Result<(), String> {
+    // The saved window position is only restored after setup, so check it once the interface is up.
+    static PLACED: AtomicBool = AtomicBool::new(false);
+    if !PLACED.swap(true, Ordering::SeqCst) {
+        if let Some(window) = app.get_window("main") { mini::keep_on_screen(&window); }
+    }
     engine::show(&app, visible, &data_dir(&app)?, &provider)
 }
 
@@ -135,15 +140,10 @@ fn main() {
             // Left over from the old extension-based ad blocker.
             if let Ok(data) = data_dir(app.handle()) { let _ = fs::remove_dir_all(data.join("extensions")); }
             notify::register(app.handle());
-            for (keys, action) in [("ctrl+alt+shift+space", "play"), ("ctrl+alt+shift+right", "next"), ("ctrl+alt+shift+left", "prev")] {
-                // Ignore failures: another app may already own the shortcut.
-                let _ = app.global_shortcut().on_shortcut(keys, move |app, _, event| {
-                    if event.state == ShortcutState::Pressed { let _ = mini::control(app.clone(), action.into()); }
-                });
-            }
+            shortcuts::register(app.handle(), &shortcuts::get_shortcuts(app.handle().clone()));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![show_player, navigate, get_discord, set_discord, discord_status, update::check_update, update::install_update, history::history, history::clear_history, history::play_again, set_frame, menu::open_menu, plugin_list, mini::set_mini, mini::control, now_playing, get_plugins, menu::toggle, menu::accept_adblock, get_css, set_css, restart])
+        .invoke_handler(tauri::generate_handler![show_player, navigate, get_discord, set_discord, discord_status, update::check_update, update::install_update, shortcuts::get_shortcuts, shortcuts::set_shortcuts, history::history, history::clear_history, history::play_again, set_frame, menu::open_menu, plugin_list, mini::set_mini, mini::control, now_playing, get_plugins, menu::toggle, menu::accept_adblock, get_css, set_css, restart])
         .on_window_event(|window, event| match event {
             WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
                 engine::layout(window.app_handle());
@@ -163,7 +163,7 @@ fn main() {
             WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
                 // Saved now too, in case the PC shuts down while Tsukine sits in the tray.
-                let _ = window.app_handle().save_window_state(window_flags());
+                if !mini::is_mini(window.app_handle()) { let _ = window.app_handle().save_window_state(window_flags()); }
                 engine::set_awake(window.app_handle(), false);
                 engine::set_in_tray(window.app_handle(), true);
                 let _ = window.hide();

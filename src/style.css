@@ -144,3 +144,9 @@ button.danger,button.danger:hover:enabled{background:#c92a30;color:#fff;font-wei
 .played small{display:block;color:var(--muted)}
 .played time{color:var(--muted);font-size:12px;white-space:nowrap}
 main{display:flex;flex-direction:column}main>.settings,main>.lyrics,main>.empty{flex:1;min-height:0}
+.now{min-width:90px}
+@media (max-width:1100px){.titlebar .nav{display:none}}
+.shortcut input{width:270px;text-align:center;cursor:pointer}
+.mini progress{margin:10px 0 4px}
+.volume{display:flex;align-items:center;gap:8px;margin:6px 0 0;color:var(--muted);font-size:12px}
+.volume input{flex:1;min-width:0;accent-color:var(--accent)}

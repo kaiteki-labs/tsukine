@@ -14,7 +14,7 @@ export function Btn({ icon, label, className = "", ...props }: { icon: keyof typ
   </button>;
 }
 
-export type Track = { title: string; artist: string; art: string; playing: boolean; position: number; duration: number };
+export type Track = { title: string; artist: string; art: string; playing: boolean; position: number; duration: number; volume: number };
 export function useNowPlaying(every: number) {
   const [track, setTrack] = useState<Track | null>(null);
   useEffect(() => {

@@ -23,6 +23,7 @@ if (window.top === window && location.hostname === "music.youtube.com") {
       playing: !video.paused, title: media.title, artist: media.artist, album: media.album || "",
       art: media.artwork.at(-1)?.src || "", url: id ? `https://music.youtube.com/watch?v=${id}` : "",
       duration: Number.isFinite(video.duration) ? Math.floor(video.duration) : 0,
+      volume: video.muted ? 0 : document.querySelector("#movie_player")?.getVolume?.() ?? Math.round(video.volume * 100),
     };
     const key = JSON.stringify(data);
     // While playing this is the song's start time, which only moves on a seek.
@@ -32,6 +33,6 @@ if (window.top === window && location.hostname === "music.youtube.com") {
     lastMark = mark;
     document.title = "tsk:" + JSON.stringify({ ...data, position: Math.floor(video.currentTime) });
   };
-  ["play", "pause", "seeked", "loadeddata"].forEach(name => document.addEventListener(name, report, true));
+  ["play", "pause", "seeked", "loadeddata", "volumechange"].forEach(name => document.addEventListener(name, report, true));
   setInterval(report, 5000);
 }

@@ -14,5 +14,11 @@ writeFileSync(cargo, readFileSync(cargo, "utf8").replace(/^version = "[^"]+"/m, 
 git("add", "-A");
 if (git("status", "--porcelain")) git("commit", "-m", `Tsukine ${version}`);
 git("tag", `v${version}`);
-git("push", "origin", "HEAD", `v${version}`);
+// --atomic: if the branch is rejected, the tag isn't pushed either.
+try {
+  git("push", "--atomic", "origin", "HEAD", `v${version}`);
+} catch {
+  git("tag", "-d", `v${version}`);
+  stop("Push failed. Run  git pull --rebase  and release again.");
+}
 console.log(`Pushed v${version}. Watch the build under Actions on GitHub.`);

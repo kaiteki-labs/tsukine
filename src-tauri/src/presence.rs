@@ -14,7 +14,7 @@ impl Default for Settings {
 }
 
 #[derive(Clone, Serialize, Deserialize)]
-pub struct Track { playing: bool, pub title: String, pub artist: String, album: String, art: String, pub url: String, position: i64, duration: i64 }
+pub struct Track { #[serde(default)] volume: f64, playing: bool, pub title: String, pub artist: String, album: String, art: String, pub url: String, position: i64, duration: i64 }
 
 enum Msg { Configure(Settings), Title(String) }
 

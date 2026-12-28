@@ -37,11 +37,19 @@ const hide = new CSSStyleSheet();
 hide.replaceSync((youtube
   ? "ytmusic-mealbar-promo-renderer, ytmusic-statement-banner-renderer, .video-ads, .ytp-ad-module, ytd-ad-slot-renderer"
   : '[data-testid="ad-companion-card"], [data-testid="leaderboard-ad-container"], [data-testid="video-player-ad"]') + " { display: none !important }");
+const listed = new CSSStyleSheet();
 window.tskAds = value => {
   on = value;
   if (on) hook();
-  const others = [...document.adoptedStyleSheets].filter(s => s !== hide);
-  document.adoptedStyleSheets = on ? [...others, hide] : others;
+  const others = [...document.adoptedStyleSheets].filter(s => s !== hide && s !== listed);
+  document.adoptedStyleSheets = on ? [...others, hide, listed] : others;
+};
+// Selectors from the filter lists, one rule each so a bad one can't spoil the rest.
+window.tskCosmetic = selectors => {
+  while (listed.cssRules.length) listed.deleteRule(0);
+  for (const selector of selectors) {
+    try { listed.insertRule(`${selector} { display: none !important }`); } catch {}
+  }
 };
 // Anything that still gets through: mute it, and on YouTube jump to its end.
 setInterval(() => {

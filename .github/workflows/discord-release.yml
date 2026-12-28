@@ -4,6 +4,12 @@ name: Discord Release Announcement
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag (e.g. v0.10.0)"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -14,27 +20,43 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Send Discord announcement
+      - name: Load release metadata
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
           EVENT_FILE: ${{ github.event_path }}
+          RELEASE_TAG_INPUT: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
 
-          RELEASE_NAME=$(jq -r '.release.name // .release.tag_name' "$EVENT_FILE")
-          RELEASE_TAG=$(jq -r '.release.tag_name' "$EVENT_FILE")
-          RELEASE_BRANCH=$(jq -r '.release.target_commitish // "main"' "$EVENT_FILE")
-          RELEASE_URL=$(jq -r '.release.html_url' "$EVENT_FILE")
-          RELEASE_DATE=$(jq -r '.release.published_at' "$EVENT_FILE")
+          if [ "$EVENT_NAME" = "release" ]; then
+            jq '.release' "$EVENT_FILE" > release.json
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG_INPUT}" > release.json
+          fi
 
-          DESCRIPTION=$(jq -r '.release.body // "A new release from Kaiteki Labs."' "$EVENT_FILE")
+          test "$(jq -r '.tag_name // empty' release.json)" != ""
+
+      - name: Send Discord announcement
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+
+          RELEASE_NAME=$(jq -r '.name // .tag_name' release.json)
+          RELEASE_TAG=$(jq -r '.tag_name' release.json)
+          RELEASE_BRANCH=$(jq -r '.target_commitish // "main"' release.json)
+          RELEASE_URL=$(jq -r '.html_url' release.json)
+          RELEASE_DATE=$(jq -r '.published_at // .created_at' release.json)
+
+          DESCRIPTION=$(jq -r '.body // "A new release from Kaiteki Labs."' release.json)
           DESCRIPTION="${DESCRIPTION:0:3500}"
 
           DOWNLOADS=$(jq -r '
-            [.release.assets[] |
+            [.assets[] |
               "[" + .name + "](" + .browser_download_url + ")"
             ] | join("\n")
-          ' "$EVENT_FILE")
+          ' release.json)
 
           if [ -z "$DOWNLOADS" ]; then
             DOWNLOADS="No release assets attached."

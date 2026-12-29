@@ -7,6 +7,7 @@ What changed in each version. The section for a version becomes the text of its 
 ### Added
 - Linux support: AppImage and `.deb` downloads, and an Arch Linux package you can build.
 - macOS support: one `.dmg` for Apple silicon and Intel.
+- Theme editor with live preview, and theme codes to export and import.
 
 ### Changed
 - “Start with Windows” is now called “Start at login”.

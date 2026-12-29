@@ -27,9 +27,24 @@ export function useNowPlaying(every: number) {
 }
 export const Backdrop = ({ art }: { art?: string }) => art ? <div className="backdrop" style={{ backgroundImage: `url("${art}")` }} /> : null;
 
+export const COLORS = ["bg", "surface", "raised", "line", "text", "muted", "accent"] as const;
+export type Palette = Record<(typeof COLORS)[number], string>;
+export function readPalette(json: string | null): Palette | null {
+  try {
+    const p = JSON.parse(json ?? "");
+    return COLORS.every(c => /^#[0-9a-f]{6}$/i.test(p?.[c])) ? p : null;
+  } catch { return null; }
+}
+
 export function applyTheme(name = localStorage.getItem("theme") ?? "sakura") {
   localStorage.setItem("theme", name);
-  document.documentElement.dataset.theme = name;
+  const root = document.documentElement;
+  root.dataset.theme = name;
+  const own = name === "custom" ? readPalette(localStorage.getItem("customTheme")) : null;
+  COLORS.forEach(c => own ? root.style.setProperty(`--${c}`, own[c]) : root.style.removeProperty(`--${c}`));
+  // Native controls follow how bright the background is.
+  const light = own && [1, 3, 5].reduce((sum, i) => sum + parseInt(own.bg.slice(i, i + 2), 16), 0) > 384;
+  root.style.colorScheme = own ? (light ? "light" : "dark") : "";
   const style = getComputedStyle(document.documentElement);
   // The rounded frame drawn over YouTube Music uses the same colours.
   invoke("set_frame", { bg: style.getPropertyValue("--bg").trim(), line: style.getPropertyValue("--line").trim() }).catch(() => {});

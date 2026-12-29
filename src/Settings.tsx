@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import logo from "./assets/logo.png";
-import { applyTheme, useNowPlaying } from "./shared";
+import { applyTheme, COLORS, Palette, readPalette, useNowPlaying } from "./shared";
 
 const info: Record<string, [string, string]> = {
   visualizer: ["Visuals", "Bars that move with the music; press V for moon view"], petals: ["Visuals", "Petals drift over the page"], glow: ["Visuals", "Soft light from the current cover"],
@@ -115,15 +115,56 @@ function Scrobbling() {
 }
 
 const themes = ["sakura", "midnight", "oled", "graphite", "light"];
+const colorNames: Palette = { bg: "Background", surface: "Panels", raised: "Buttons and cards", line: "Borders", text: "Text", muted: "Secondary text", accent: "Accent" };
+const shownColors = () => {
+  const style = getComputedStyle(document.documentElement);
+  return Object.fromEntries(COLORS.map(c => [c, style.getPropertyValue(`--${c}`).trim()])) as Palette;
+};
+
+function ThemeEditor({ theme, onCustom }: { theme?: string; onCustom: () => void }) {
+  const [palette, setPalette] = useState(shownColors);
+  const [code, setCode] = useState("");
+  const [status, setStatus] = useState("");
+  useEffect(() => setPalette(shownColors()), [theme]);
+  const save = (next: Palette) => {
+    localStorage.setItem("customTheme", JSON.stringify(next));
+    applyTheme("custom");
+    setPalette(next);
+    onCustom();
+  };
+  const share = () => {
+    const text = JSON.stringify(palette);
+    setCode(text);
+    navigator.clipboard.writeText(text).then(() => setStatus("Copied."), () => setStatus("Copy the code above."));
+  };
+  const load = () => {
+    const next = readPalette(code);
+    if (next) save(next);
+    setStatus(next ? "Theme imported." : "That isn’t a Tsukine theme code.");
+  };
+  return <>
+    <h2>Theme editor</h2>
+    <p>Change a colour to make your own theme from the selected one. It replaces your previous custom theme.</p>
+    <div className="rows">{COLORS.map(c =>
+      <label className="row" key={c}><span>{colorNames[c]}</span><input type="color" value={palette[c]} onChange={e => save({ ...palette, [c]: e.target.value })} /></label>)}
+    </div>
+    <textarea rows={3} spellCheck={false} aria-label="Theme code" placeholder="Paste a theme code here, then press Import" value={code} onChange={e => setCode(e.target.value)} />
+    <p><button onClick={share}>Export</button> <button onClick={load}>Import</button> <span role="status">{status}</span></p>
+  </>;
+}
+
 function Appearance() {
   const [theme, setTheme] = useState(document.documentElement.dataset.theme);
+  const own = readPalette(localStorage.getItem("customTheme"));
+  const ownStyle = own && Object.fromEntries(COLORS.map(c => [`--${c}`, own[c]])) as React.CSSProperties;
   return <>
     <h1>Appearance</h1>
-    <div className="themes">{themes.map(t =>
+    <div className="themes">{[...themes, ...(own ? ["custom"] : [])].map(t =>
       <button key={t} aria-pressed={theme === t} className={theme === t ? "active" : ""} onClick={() => { applyTheme(t); setTheme(t); }}>
-        <i data-theme={t} />{t === "oled" ? "OLED black" : t[0].toUpperCase() + t.slice(1)}
+        <i data-theme={t} style={t === "custom" ? ownStyle ?? undefined : undefined} />{t === "oled" ? "OLED black" : t[0].toUpperCase() + t.slice(1)}
       </button>)}
     </div>
+    <ThemeEditor theme={theme} onCustom={() => setTheme("custom")} />
     <CustomCss />
   </>;
 }

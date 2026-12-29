@@ -54,13 +54,22 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     needs: build
-    if: github.ref_type == 'tag'
+    # Runs even if a build failed. ci.mjs still requires Windows and Linux; macOS is optional.
+    if: ${{ !cancelled() && github.ref_type == 'tag' }}
+    outputs:
+      first: ${{ steps.existing.outputs.first }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: in }
       - run: mkdir out && find in -type f -exec cp {} out/ \;
       - run: node scripts/ci.mjs json
+      # A retry updates the release, so only the first publish is announced.
+      - id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then echo first=false; else echo first=true; fi >> "$GITHUB_OUTPUT"
       - uses: softprops/action-gh-release@v2
         with:
           body_path: notes.md
@@ -73,6 +82,8 @@ jobs:
     name: Discord Release Announcement
     runs-on: ubuntu-latest
     needs: publish
+    # Without this, a failed macOS build would skip the announcement too.
+    if: ${{ !cancelled() && needs.publish.outputs.first == 'true' }}
 
     steps:
       - name: Load release metadata

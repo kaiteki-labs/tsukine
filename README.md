@@ -157,7 +157,7 @@ A small window that stays on top, with the cover, track name, progress, playback
 **Settings → History** lists what you played, your top five artists, and lets you play a song again. The history keeps about the last 500 songs, stays on your computer and can be cleared at any time.
 
 ### Themes and custom CSS
-Choose Sakura, Midnight, OLED black, Graphite or Light in **Settings → Appearance**. You can also add your own CSS for the YouTube Music page; restart Tsukine to apply it.
+Choose Sakura, Midnight, OLED black, Graphite or Light in **Settings → Appearance**, or make your own in the theme editor and share it as a theme code. You can also add your own CSS for the YouTube Music page; restart Tsukine to apply it.
 
 ### Moon view and visuals
 With the audio visualiser on, press `V` in YouTube Music for moon view: the cover art surrounded by bars that move with the music. Falling petals and cover art glow are separate plugins.

@@ -22,10 +22,10 @@ if (process.argv[2] === "json") {
       url: `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/${tag}/${encodeURIComponent(name)}`,
     };
   };
-  const mac = entry(".app.tar.gz");
+  const mac = files.some(f => f.endsWith(".app.tar.gz")) && entry(".app.tar.gz");
   writeFileSync("latest.json", JSON.stringify({
     version,
     pub_date: new Date().toISOString(),
-    platforms: { "windows-x86_64": entry("-setup.exe"), "linux-x86_64": entry(".AppImage"), "darwin-aarch64": mac, "darwin-x86_64": mac },
+    platforms: { "windows-x86_64": entry("-setup.exe"), "linux-x86_64": entry(".AppImage"), ...(mac && { "darwin-aarch64": mac, "darwin-x86_64": mac }) },
   }, null, 2));
 }

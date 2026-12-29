@@ -1,0 +1,35 @@
+# Every hour, re-runs the newest release build if GitHub cancelled it. A cancel by a person is left alone.
+name: retry-release
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          set -euo pipefail
+          # Only the newest run: retrying an older one would republish an old version.
+          run=$(gh run list --workflow release.yml --event push --limit 1 --json databaseId,status --jq '.[] | select(.status=="completed") | .databaseId')
+          [ -n "$run" ] || exit 0
+          jobs=$(gh api "repos/$GH_REPO/actions/runs/$run/jobs?filter=latest&per_page=100" --jq '.jobs[] | select(.conclusion=="cancelled") | .id')
+          [ -n "$jobs" ] || { echo "Nothing was cancelled."; exit 0; }
+          for job in $jobs; do
+            notes=$(gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message')
+            # "canceled by @github-actions" is automatic; any other name is a person.
+            if grep -E "cancell?ed by @" <<< "$notes" | grep -qv "@github-actions"; then
+              echo "Cancelled by a person, not retrying."; exit 0
+            fi
+          done
+          gh run rerun "$run" --failed

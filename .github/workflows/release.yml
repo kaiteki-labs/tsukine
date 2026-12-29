@@ -1,9 +1,12 @@
 name: release
+
 on:
   push:
     tags: ["v*"]
+
 permissions:
   contents: write
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -25,3 +28,98 @@ jobs:
             src-tauri/target/release/tsukine.exe
             src-tauri/target/release/bundle/nsis/*.exe
             latest.json
+
+  discord:
+    name: Discord Release Announcement
+    runs-on: ubuntu-latest
+    needs: windows
+
+    steps:
+      - name: Load release metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" > release.json
+          test "$(jq -r '.tag_name // empty' release.json)" != ""
+
+      - name: Send Discord announcement
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+
+          RELEASE_NAME=$(jq -r '.name // .tag_name' release.json)
+          RELEASE_TAG=$(jq -r '.tag_name' release.json)
+          RELEASE_BRANCH=$(jq -r '.target_commitish // "main"' release.json)
+          RELEASE_URL=$(jq -r '.html_url' release.json)
+          RELEASE_DATE=$(jq -r '.published_at // .created_at' release.json)
+
+          DESCRIPTION=$(jq -r '.body // "A new release from Kaiteki Labs."' release.json)
+          DESCRIPTION="${DESCRIPTION:0:3500}"
+
+          DOWNLOADS=$(jq -r '
+            [.assets[] |
+              "[" + .name + "](" + .browser_download_url + ")"
+            ] | join("\n")
+          ' release.json)
+
+          if [ -z "$DOWNLOADS" ]; then
+            DOWNLOADS="No release assets attached."
+          fi
+
+          DOWNLOADS="${DOWNLOADS:0:1000}"
+
+          jq -n \
+            --arg title "🌙 $RELEASE_NAME" \
+            --arg url "$RELEASE_URL" \
+            --arg description "$DESCRIPTION" \
+            --arg version "$RELEASE_TAG" \
+            --arg branch "$RELEASE_BRANCH" \
+            --arg downloads "$DOWNLOADS" \
+            --arg date "$RELEASE_DATE" \
+            '{
+              username: "Kaiteki Labs",
+              content: "⛩️ **KAITEKI LABS** <:kitsune_girl_emoji:1586878708759928872>",
+              embeds: [{
+                title: $title,
+                url: $url,
+                description: $description,
+                color: 16744272,
+                fields: [
+                  {
+                    name: "📦 Repository",
+                    value: "[kaiteki-labs/tsukine](https://github.com/kaiteki-labs/tsukine)",
+                    inline: true
+                  },
+                  {
+                    name: "🏷️ Version",
+                    value: $version,
+                    inline: true
+                  },
+                  {
+                    name: "🌿 Branch",
+                    value: $branch,
+                    inline: true
+                  },
+                  {
+                    name: "⬇️ Downloads",
+                    value: $downloads,
+                    inline: false
+                  }
+                ],
+                footer: {
+                  text: "⛩️ Kaiteki Labs | Official Release Announcement"
+                },
+                timestamp: $date
+              }]
+            }' > payload.json
+
+          curl --fail-with-body --silent --show-error \
+            -H "Content-Type: application/json" \
+            -X POST \
+            --data-binary @payload.json \
+            "$DISCORD_WEBHOOK"
+
+          echo "Discord announcement sent successfully!"

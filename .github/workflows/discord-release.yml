@@ -52,17 +52,18 @@ jobs:
           DESCRIPTION=$(jq -r '.body // "A new release from Kaiteki Labs."' release.json)
           DESCRIPTION="${DESCRIPTION:0:3500}"
 
+          # Only files people download: no signatures, updater files or build tools.
           DOWNLOADS=$(jq -r '
-            [.assets[] |
-              "[" + .name + "](" + .browser_download_url + ")"
+            [.assets[]
+              | select(.name | test("\\.(exe|AppImage|deb|dmg)$"))
+              | select(.name | startswith("linuxdeploy") | not)
+              | "[\(.name)](\(.browser_download_url))"
             ] | join("\n")
           ' release.json)
 
           if [ -z "$DOWNLOADS" ]; then
             DOWNLOADS="No release assets attached."
           fi
-
-          DOWNLOADS="${DOWNLOADS:0:1000}"
 
           jq -n \
             --arg title "🌙 $RELEASE_NAME" \

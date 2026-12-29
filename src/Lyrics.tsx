@@ -44,7 +44,12 @@ export default function Lyrics() {
     return () => { stale = true; };
   }, [lines, roman]);
   const toggleRoman = () => { localStorage.setItem("romaji", roman ? "0" : "1"); setRoman(!roman); };
-  const active = track ? lines.reduce((found, l, i) => l.at <= track.position ? i : found, -1) : -1;
+  // Per song: a positive offset shows the lines later.
+  const key = `offset:${track?.title}|${track?.artist}`;
+  const [, redraw] = useState(0);
+  const offset = Number(localStorage.getItem(key)) || 0;
+  const shift = (by: number) => { localStorage.setItem(key, String(offset + by)); redraw(n => n + 1); };
+  const active = track ? lines.reduce((found, l, i) => l.at + offset <= track.position ? i : found, -1) : -1;
   useEffect(() => { const line = current.current, box = line?.parentElement;
     if (line && box) box.scrollTo({ top: line.offsetTop - (box.clientHeight - line.clientHeight) / 2, behavior: "smooth" }); }, [active]);
 
@@ -61,11 +66,14 @@ export default function Lyrics() {
         <Btn icon="next" label="Next" onClick={() => control("next")} />
       </div>
       {japanese && <button className={roman ? "roman active" : "roman"} aria-pressed={roman} onClick={toggleRoman}>Rōmaji</button>}
+      {lines.some(l => Number.isFinite(l.at)) && <p>
+        <button onClick={() => shift(-0.5)}>Earlier</button> {offset > 0 ? "+" : ""}{offset}s <button onClick={() => shift(0.5)}>Later</button>
+      </p>}
     </aside>
     <div className="lines">
       {status && <p role="status">{status}</p>}
       {lines.map((l, i) => <p key={i} className={i === active ? "on" : ""} ref={i === active ? current : undefined}
-        {...(Number.isFinite(l.at) && { role: "button", tabIndex: 0, title: "Play from here", onClick: () => control(`seek:${l.at}`), onKeyDown: (e: { key: string }) => e.key === "Enter" && control(`seek:${l.at}`) })}>{converted[i] ?? l.text}</p>)}
+        {...(Number.isFinite(l.at) && { role: "button", tabIndex: 0, title: "Play from here", onClick: () => control(`seek:${l.at + offset}`), onKeyDown: (e: { key: string }) => e.key === "Enter" && control(`seek:${l.at + offset}`) })}>{converted[i] ?? l.text}</p>)}
     </div>
   </div>;
 }

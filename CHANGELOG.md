@@ -2,6 +2,14 @@
 
 What changed in each version. The section for a version becomes the text of its GitHub release.
 
+## 0.14.0
+
+### Added
+- Plugin presets: Clean, Cosy and Power.
+- A plugin that remembers each song’s volume and speed.
+- Lyrics timing offset per song.
+- Top songs, and a button to copy your history.
+
 ## 0.13.0
 
 ### Added

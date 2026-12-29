@@ -4,7 +4,8 @@ use tauri_plugin_autostart::ManagerExt;
 use std::fs;
 use tauri::{menu::{CheckMenuItem, MenuEvent, MenuItem, PredefinedMenuItem, Submenu}, tray::TrayIconBuilder, AppHandle, Emitter, Manager, Wry};
 
-pub const PLUGINS: [(&str, &str); 21] = [
+pub const PLUGINS: [(&str, &str); 22] = [
+    ("remember", "Remember speed and volume"),
     ("resume", "Resume last song on launch"), ("visualizer", "Audio visualiser"), ("petals", "Falling sakura petals"), ("glow", "Cover art glow"), ("theme", "Sakura theme"), ("speed", "Playback speed with [ and ]"), ("stillthere", "Dismiss “Are you still there?”"),
     ("disliked", "Skip disliked songs"), ("volume", "Exponential volume slider"), ("compressor", "Audio compressor"),
     ("bass", "Bass boost"), ("vocal", "Vocal boost"), ("treble", "Treble boost"), ("noautoplay", "Don’t start playing on launch"),

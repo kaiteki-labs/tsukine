@@ -5,7 +5,13 @@ import { listen } from "@tauri-apps/api/event";
 import logo from "./assets/logo.png";
 import { applyTheme, COLORS, Palette, readPalette, useNowPlaying } from "./shared";
 
+const presets: Record<string, string[]> = {
+  Clean: [],
+  Cosy: ["petals", "glow", "colors", "theme"],
+  Power: ["resume", "stillthere", "disliked", "speed", "remember", "volume"],
+};
 const info: Record<string, [string, string]> = {
+  remember: ["Playback", "Keeps each song’s volume, and its speed with Playback speed on"],
   visualizer: ["Visuals", "Bars that move with the music; press V for moon view"], petals: ["Visuals", "Petals drift over the page"], glow: ["Visuals", "Soft light from the current cover"],
   resume: ["Playback", "Reopens your last song and playlist where you left off"],
   stillthere: ["Playback", "Closes the prompt so music carries on"], disliked: ["Playback", "Moves past songs you thumbed down"],
@@ -31,9 +37,15 @@ function Plugins() {
     return () => { off.then(stop => stop()); };
   }, []);
   const toggle = (id: string) => invoke("toggle", { id }).catch(fail);
+  const use = async (wanted: string[]) => {
+    for (const [id] of list) if (on.includes(id) !== wanted.includes(id)) await toggle(id);
+  };
   const found = list.filter(([id, name]) => `${name} ${info[id]?.[1]}`.toLowerCase().includes(query.toLowerCase()));
   return <>
     <h1>Plugins</h1>
+    <div className="presets">{Object.entries(presets).map(([name, ids]) =>
+      <button key={name} title={name === "Clean" ? "Turns every plugin off (the default)" : "Replaces your current plugins"} onClick={() => use(ids)}>{name}</button>)}
+    </div>
     <input type="search" placeholder="Search plugins" aria-label="Search plugins" value={query} onChange={e => setQuery(e.target.value)} />
     {error && <p role="alert">{error}</p>}
     {!found.length && query && <p>No plugin matches “{query}”.</p>}
@@ -99,6 +111,7 @@ function CustomCss() {
   const save = () => invoke("set_css", { css }).then(() => setStatus("Saved. Restart to apply."), e => setStatus(String(e)));
   return <>
     <h2>Custom CSS</h2>
+    <p>Only paste CSS or theme codes from people you trust: CSS can change the page you sign in to and load things from other sites.</p>
     <textarea rows={8} spellCheck={false} aria-label="Custom CSS" value={css} onChange={e => setCss(e.target.value)} />
     <p><button onClick={save}>Save</button> <span role="status">{status}</span></p>
   </>;
@@ -176,13 +189,18 @@ function History() {
   useEffect(() => { invoke<Played[]>("history").then(setItems, e => setError(String(e))); }, []);
   const counts = items.reduce((n, i) => n.set(i.artist, (n.get(i.artist) ?? 0) + 1), new Map<string, number>());
   const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const songs = [...items.reduce((n, i) => n.set(`${i.title} – ${i.artist}`, (n.get(`${i.title} – ${i.artist}`) ?? 0) + 1), new Map<string, number>())]
+    .sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const copy = () => navigator.clipboard.writeText(JSON.stringify(items, null, 2)).then(() => setError("History copied."), e => setError(String(e)));
   return <>
     <h1>History</h1>
-    <p>Kept only on this PC. <button disabled={!items.length} onClick={() => invoke("clear_history").then(() => setItems([]), e => setError(String(e)))}>Clear history</button></p>
+    <p>Kept only on this PC. <button disabled={!items.length} onClick={() => invoke("clear_history").then(() => setItems([]), e => setError(String(e)))}>Clear history</button> <button disabled={!items.length} onClick={copy}>Copy as JSON</button></p>
     {error && <p role="alert">{error}</p>}
     {!items.length && <p>Songs you play will show up here.</p>}
     {top.length > 0 && <><h2>Top artists</h2>
       {top.map(([artist, n]) => <div className="bar" key={artist}><i style={{ width: `${(n / top[0][1]) * 100}%` }} /><span>{artist}</span><b>{n}</b></div>)}
+      <h2>Top songs</h2>
+      {songs.map(([name, n]) => <div className="bar" key={name}><i style={{ width: `${(n / songs[0][1]) * 100}%` }} /><span>{name}</span><b>{n}</b></div>)}
       <h2>Recently played</h2></>}
     {items.slice(0, 100).map(i => <button className="played" key={i.at + i.title} disabled={!i.url} title="Play again"
       onClick={() => invoke("play_again", { url: i.url }).catch(e => setError(String(e)))}>

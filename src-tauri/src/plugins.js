@@ -219,6 +219,26 @@ addEventListener("keydown", e => {
 
 });
 
+// "Remember": a level or speed changed during a song comes back with that song.
+let known = {}, song, start, usual = null;
+try { known = JSON.parse(localStorage.tskSongs || "{}"); } catch {}
+const remember = id => {
+  const p = player();
+  if (!p?.getVolume) return;
+  if (id !== song) {
+    song = id;
+    const saved = known[id];
+    if (saved) { usual ??= p.getVolume(); p.setVolume(saved.v); }
+    else if (usual !== null) { p.setVolume(usual); usual = null; }
+    rate = saved?.r ?? 1;
+    start = { r: rate, v: saved?.v ?? p.getVolume() };
+  } else if (p.getVolume() !== start.v || rate !== start.r) {
+    known[id] = start = { r: rate, v: p.getVolume() };
+    for (const old of Object.keys(known).slice(0, -500)) delete known[old];
+    localStorage.tskSongs = JSON.stringify(known);
+  }
+};
+
 let quiet = 0, ticks = 0, current, segments = [];
 setInterval(() => {
   ticks++;
@@ -252,6 +272,7 @@ setInterval(() => {
     const list = player()?.getPlaylistId?.() || new URLSearchParams(location.search).get("list") || "";
     localStorage.tskResume = JSON.stringify({ v: id, list, t: Math.floor(video.currentTime) });
   }
+  if (has("remember") && id && !video.paused) remember(id);
   if (has("speed") && video.playbackRate !== rate) video.playbackRate = rate;
   if (has("sponsor") && id) {
     if (id !== current) {

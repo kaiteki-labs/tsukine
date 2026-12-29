@@ -10,7 +10,7 @@
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078d4)
 
-[Download](https://github.com/kaiteki-labs/tsukine/releases/latest) · [Features](#features) · [Plugins](#plugins) · [Privacy](#privacy-and-data) · [Build](#build-from-source)
+[Download](https://github.com/kaiteki-labs/tsukine/releases/latest) · [Features](#features) · [Plugins](#plugins) · [Privacy](#privacy-and-data) · [Build](#build-from-source) · [Discord](https://discord.gg/nghSYYTJYj)
 
 </div>
 
@@ -30,6 +30,7 @@
 - [Troubleshooting](#troubleshooting)
 - [How it works](#how-it-works)
 - [Build from source](#build-from-source)
+- [Community](#community)
 - [License](#license)
 
 ## Overview
@@ -249,6 +250,12 @@ Run the Rust tests with:
 ```sh
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
+
+## Community
+
+[Join the Kaiteki Labs Discord server](https://discord.gg/nghSYYTJYj).
+
+[![Kaiteki Labs Discord server](https://discord.com/api/guilds/1586863206377459744/widget.png?style=banner2)](https://discord.gg/nghSYYTJYj)
 
 ## License
 

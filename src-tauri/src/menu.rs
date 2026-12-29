@@ -4,7 +4,7 @@ use tauri_plugin_autostart::ManagerExt;
 use std::fs;
 use tauri::{menu::{CheckMenuItem, MenuEvent, MenuItem, PredefinedMenuItem, Submenu}, tray::TrayIconBuilder, AppHandle, Emitter, Manager, Wry};
 
-pub const PLUGINS: [(&str, &str); 23] = [("adblock", "Block ads on YouTube Music"), ("adblock-spotify", "Block ads on Spotify"), 
+pub const PLUGINS: [(&str, &str); 21] = [
     ("resume", "Resume last song on launch"), ("visualizer", "Audio visualiser"), ("petals", "Falling sakura petals"), ("glow", "Cover art glow"), ("theme", "Sakura theme"), ("speed", "Playback speed with [ and ]"), ("stillthere", "Dismiss “Are you still there?”"),
     ("disliked", "Skip disliked songs"), ("volume", "Exponential volume slider"), ("compressor", "Audio compressor"),
     ("bass", "Bass boost"), ("vocal", "Vocal boost"), ("treble", "Treble boost"), ("noautoplay", "Don’t start playing on launch"),
@@ -12,8 +12,7 @@ pub const PLUGINS: [(&str, &str); 23] = [("adblock", "Block ads on YouTube Music
     ("sponsor", "SponsorBlock: skip non-music parts"), ("silence", "Skip silence"), ("fade", "Fade between songs"), ("colors", "Album colours"),
 ];
 
-const GROUPS: [(&str, &[&str]); 6] = [
-    ("Ad blocking", &["adblock", "adblock-spotify"]),
+const GROUPS: [(&str, &[&str]); 5] = [
     ("Playback", &["resume", "noautoplay", "disliked", "stillthere", "speed", "sponsor", "silence"]),
     ("Audio", &["volume", "compressor", "bass", "vocal", "treble", "fade"]),
     ("Visuals", &["visualizer", "petals", "glow"]),
@@ -123,16 +122,12 @@ fn save(app: &AppHandle, on: &[String]) {
     engine::apply_plugins(app);
 }
 
-/// The one way to switch a plugin, so the ad blocking warning can't be skipped.
+/// Switches one plugin on or off and tells the page.
 fn toggle_plugin(app: &AppHandle, id: &str) {
     let Ok(data) = crate::data_dir(app) else { return };
     let mut on = engine::enabled_plugins(&data);
     if let Some(i) = on.iter().position(|x| x == id) {
         on.remove(i);
-    } else if id.starts_with("adblock") && !data.join("config/adblock_warning_hidden").exists() {
-        open_page(app, "plugins");
-        let _ = app.emit_to("main", "adblock-warning", id);
-        return;
     } else {
         on.push(id.into());
     }
@@ -145,25 +140,6 @@ pub fn toggle(app: AppHandle, id: String) -> Result<(), String> {
         return Err("Unknown plugin".into());
     }
     toggle_plugin(&app, &id);
-    Ok(())
-}
-
-/// Called once the warning has been accepted.
-#[tauri::command]
-pub fn accept_adblock(app: AppHandle, id: String, dont_show: bool) -> Result<(), String> {
-    if id != "adblock" && id != "adblock-spotify" {
-        return Err("Unknown plugin".into());
-    }
-    let data = crate::data_dir(&app)?;
-    if dont_show {
-        fs::create_dir_all(data.join("config")).map_err(|e| e.to_string())?;
-        fs::write(data.join("config/adblock_warning_hidden"), "accepted").map_err(|e| e.to_string())?;
-    }
-    let mut on = engine::enabled_plugins(&data);
-    if !on.contains(&id) {
-        on.push(id);
-    }
-    save(&app, &on);
     Ok(())
 }
 

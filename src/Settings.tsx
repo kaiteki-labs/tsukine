@@ -6,8 +6,6 @@ import logo from "./assets/logo.png";
 import { applyTheme, useNowPlaying } from "./shared";
 
 const info: Record<string, [string, string]> = {
-  adblock: ["Ad blocking", "Strips ads and skips any that slip through. Against YouTube’s terms"],
-  "adblock-spotify": ["Ad blocking", "Blocks banners and mutes audio ads. Spotify suspends accounts for this"],
   visualizer: ["Visuals", "Bars that move with the music; press V for moon view"], petals: ["Visuals", "Petals drift over the page"], glow: ["Visuals", "Soft light from the current cover"],
   resume: ["Playback", "Reopens your last song and playlist where you left off"],
   stillthere: ["Playback", "Closes the prompt so music carries on"], disliked: ["Playback", "Moves past songs you thumbed down"],
@@ -39,7 +37,7 @@ function Plugins() {
     <input type="search" placeholder="Search plugins" aria-label="Search plugins" value={query} onChange={e => setQuery(e.target.value)} />
     {error && <p role="alert">{error}</p>}
     {!found.length && query && <p>No plugin matches “{query}”.</p>}
-    {["Ad blocking", "Playback", "Audio", "Visuals", "Appearance", "Extras"].map(group => {
+    {["Playback", "Audio", "Visuals", "Appearance", "Extras"].map(group => {
       const items = found.filter(([id]) => (info[id]?.[0] ?? "Extras") === group);
       return items.length > 0 && <section key={group}>
         <h2>{group}</h2>
@@ -182,6 +180,36 @@ function Shortcuts() {
   </>;
 }
 
+const BANDS = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
+const PRESETS: Record<string, number[]> = {
+  Flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "Bass boost": [6, 5, 4, 2, 0, 0, 0, 0, 0, 0], Vocal: [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1],
+  "Treble boost": [0, 0, 0, 0, 0, 1, 2, 4, 5, 6], Rock: [4, 3, 2, 0, -1, 0, 2, 3, 4, 4], Electronic: [5, 4, 1, 0, -2, 1, 0, 2, 4, 5],
+  Acoustic: [3, 3, 2, 1, 1, 1, 2, 2, 2, 1],
+};
+function Equalizer() {
+  const [eq, setEq] = useState<{ enabled: boolean; gains: number[] }>({ enabled: false, gains: PRESETS.Flat });
+  const [error, setError] = useState("");
+  const fail = (e: unknown) => setError(String(e));
+  useEffect(() => { invoke<typeof eq>("get_equalizer").then(setEq, fail); }, []);
+  const save = (next: typeof eq) => { setEq(next); invoke("set_equalizer", { equalizer: next }).catch(fail); };
+  const preset = Object.keys(PRESETS).find(name => PRESETS[name].join() === eq.gains.join());
+  return <>
+    <h1>Equalizer</h1>
+    <p>Works on YouTube Music. Spotify’s protected audio can’t be processed.</p>
+    <label className="row"><span>Use the equalizer</span><input type="checkbox" checked={eq.enabled} onChange={e => save({ ...eq, enabled: e.target.checked })} /></label>
+    <div className="presets">{Object.keys(PRESETS).map(name =>
+      <button key={name} className={preset === name ? "active" : ""} aria-pressed={preset === name} onClick={() => save({ enabled: true, gains: PRESETS[name] })}>{name}</button>)}
+    </div>
+    <div className="eq-bands">{BANDS.map((band, i) => <label key={band}>
+      <output>{eq.gains[i] > 0 ? "+" : ""}{eq.gains[i]}</output>
+      <div className="track"><input type="range" min="-12" max="12" step="1" aria-label={`${band} hertz`} value={eq.gains[i]}
+        onChange={e => save({ enabled: true, gains: eq.gains.map((g, j) => j === i ? Number(e.target.value) : g) })} /></div>
+      <span>{band}</span>
+    </label>)}</div>
+    {error && <p role="alert">{error}</p>}
+  </>;
+}
+
 const About = () => {
   const [version, setVersion] = useState("");
   useEffect(() => { getVersion().then(setVersion); }, []);
@@ -193,7 +221,7 @@ const About = () => {
   </div>;
 };
 
-const pages = { Plugins, Appearance, Connections: () => <><h1>Connections</h1><Discord /><Scrobbling /></>, Shortcuts, History, About };
+const pages = { Plugins, Appearance, Equalizer, Connections: () => <><h1>Connections</h1><Discord /><Scrobbling /></>, Shortcuts, History, About };
 
 export default function Settings() {
   const [page, setPage] = useState<keyof typeof pages>("Plugins");

@@ -68,21 +68,18 @@ fn create(app: &AppHandle, data: &Path, index: usize) -> Result<(), String> {
         .on_document_title_changed(move |w, title| title_changed(&w, index, title));
     if name == "ytmusic" {
         let on = serde_json::to_string(&enabled).map_err(|e| e.to_string())?;
+        let eq = crate::equalizer::page_value(data);
         let css = std::fs::read_to_string(data.join("config/custom.css")).unwrap_or_default();
         let css = serde_json::to_string(&css).map_err(|e| e.to_string())?;
         builder = builder
-            .initialization_script(format!("(() => {{ const on = {on};\nconst css = {css};\n{}\n}})();", include_str!("plugins.js")))
+            .initialization_script(format!("(() => {{ const on = {on};\nconst css = {css};\nconst eq = {eq};\n{}\n}})();", include_str!("plugins.js")))
             .initialization_script(format!("(() => {{\n{}\n}})();", include_str!("panel.js")));
     } else {
         builder = builder.initialization_script(include_str!("spotify.js"));
     }
-    let ads = enabled.iter().any(|p| p == adblock_id(name));
-    crate::adblock::set(app, name, ads);
-    builder = builder.initialization_script(format!("(() => {{ const initial = {ads};\n{}\n}})();", include_str!("adblock.js")));
     let web = window
         .add_child(builder, LogicalPosition::new(GAP, TOP), LogicalSize::new(1.0, 1.0))
         .map_err(|e| format!("Could not start WebView2: {e}"))?;
-    crate::adblock::install(&web, name);
     if let Some(zoom) = saved_zoom(data) {
         let _ = web.set_zoom(f64::from(zoom) / 100.0);
     }
@@ -141,23 +138,9 @@ pub fn apply_plugins(app: &AppHandle) {
     let _ = app.emit_to("main", "plugins-changed", ());
     let Ok(data) = crate::data_dir(app) else { return };
     let enabled = enabled_plugins(&data);
-    for web in all(app) {
-        let ads = enabled.iter().any(|p| p == adblock_id(web.label()));
-        crate::adblock::set(app, web.label(), ads);
-        let _ = web.eval(&format!("window.tskAds?.({ads})"));
-        if let (true, Ok(url)) = (ads, web.url()) {
-            if let Ok(list) = serde_json::to_string(&crate::adblock::cosmetic(url.as_str())) {
-                let _ = web.eval(&format!("window.tskCosmetic?.({list})"));
-            }
-        }
-    }
     if let (Some(web), Ok(list)) = (app.get_webview("ytmusic"), serde_json::to_string(&enabled)) {
-        let _ = web.eval(&format!("window.tskSet?.({list})"));
+        let _ = web.eval(&format!("window.tskSet?.({list}); window.tskEq?.({})", crate::equalizer::page_value(&data)));
     }
-}
-
-fn adblock_id(service: &str) -> &'static str {
-    if service == "spotify" { "adblock-spotify" } else { "adblock" }
 }
 
 static AWAKE: AtomicBool = AtomicBool::new(true);

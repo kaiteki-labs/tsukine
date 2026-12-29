@@ -10,7 +10,7 @@
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078d4)
 
-[Download](https://github.com/kaiteki-labs/tsukine/releases/latest) · [Features](#features) · [Plugins](#plugins) · [Privacy](#privacy-and-data) · [Build](#build-from-source) · [Discord](https://discord.gg/nghSYYTJYj)
+[Download](https://github.com/kaiteki-labs/tsukine/releases/latest) · [Features](#features) · [Plugins](#plugins) · [Privacy](#privacy-and-data) · [Build](#build-from-source)
 
 </div>
 
@@ -24,13 +24,11 @@
 - [Features](#features)
 - [Plugins](#plugins)
 - [Keyboard shortcuts](#keyboard-shortcuts)
-- [Ad blocking](#ad-blocking)
 - [Privacy and data](#privacy-and-data)
 - [Portable mode](#portable-mode)
 - [Troubleshooting](#troubleshooting)
 - [How it works](#how-it-works)
 - [Build from source](#build-from-source)
-- [Community](#community)
 - [License](#license)
 
 ## Overview
@@ -136,10 +134,10 @@ Turn plugins on in **Settings → Plugins** or from the **Plugins** menu. Change
 | Album colours | Background follows the cover art |
 | Performance mode | Turns off animations and blur |
 | **Extras** | |
+| Equalizer | Ten bands with presets, under Settings (YouTube Music) |
+| Rōmaji lyrics | Japanese lyrics in Latin letters, on the Lyrics page |
 | Picture-in-picture | Floating video window, from the top bar button or `\` |
 | Notify on song change | Windows notification when Tsukine is in the background (both services) |
-| **Ad blocking** | |
-| Block ads on YouTube Music / Spotify | See [Ad blocking](#ad-blocking) (one switch per service) |
 
 ## Keyboard shortcuts
 
@@ -155,30 +153,6 @@ Change or clear the play, next and previous shortcuts in **Settings → Shortcut
 | `\` | Picture-in-picture (plugin on) | YouTube Music |
 | `Esc` | Back to the Music screen | Lyrics and Settings |
 
-## Ad blocking
-
-Ad blocking is **off by default**, with a separate switch for each service. Turning it on shows a warning that you must accept.
-
-> [!WARNING]
-> Blocking ads breaks the terms of service of YouTube and Spotify. Spotify can suspend or close your account, and YouTube can block playback or act against your account. The developer takes no responsibility for any ban, suspension or loss. You use it entirely at your own risk.
-
-Tsukine blocks ads itself, with no browser extension. It uses Brave's [adblock-rust](https://github.com/brave/adblock-rust) engine (MPL-2.0) and works in three layers:
-
-1. **Network:** requests matched by [EasyList](https://easylist.to/), EasyPrivacy and the [uBlock filters](https://github.com/uBlockOrigin/uAssets) get an empty response ([`adblock.rs`](src-tauri/src/adblock.rs)). Until the lists are downloaded, a small built-in list is used.
-2. **Page:** ad banners and promos are hidden. On YouTube Music, ad entries are also removed from the player data before the player reads them ([`adblock.js`](src-tauri/src/adblock.js)).
-3. **Fallback:** an ad that still plays is muted. On YouTube Music, Tsukine also jumps to its end and presses the skip button.
-
-### Filter lists
-
-The lists are downloaded when you turn ad blocking on, and refreshed after about four days, the next time Tsukine starts with blocking on.
-
-To add your own rules, create `my-filters.txt` in the `filters` folder (see [Where data is stored](#where-data-is-stored)), using the Adblock filter syntax, then restart Tsukine.
-
-### Limits
-
-- Spotify audio ads are muted, not skipped. Requests to Spotify's own servers are never blocked, because that can leave the player paused for good.
-- If a site changes, ads can get through until the lists or Tsukine are updated.
-
 ## Privacy and data
 
 Tsukine keeps its settings and listening history on your PC. Besides YouTube Music and Spotify, it contacts these services:
@@ -186,7 +160,6 @@ Tsukine keeps its settings and listening history on your PC. Besides YouTube Mus
 | Service | When | What is sent |
 |---|---|---|
 | GitHub | At launch and every few hours | A request for the latest version |
-| easylist.to and ublockorigin.github.io | Ad blocking on, lists missing or old | A request for the filter lists |
 | LRCLIB | When you open Lyrics | Song title and artist |
 | SponsorBlock | Plugin on | Video ID |
 | ListenBrainz | Token saved | Title, artist, time and your token |
@@ -201,7 +174,6 @@ Most data is in `%LOCALAPPDATA%\app.tsukine.music`:
 | Folder | Contents |
 |---|---|
 | `config` | Plugins, shortcuts, Discord settings, custom CSS, zoom level and history |
-| `filters` | Ad blocking lists and your own rules |
 | `profiles` | Your YouTube Music and Spotify sign-ins |
 
 ## Portable mode
@@ -219,7 +191,6 @@ Some data still stays in your Windows user profile, including the chosen theme a
 | Discord status does not appear | Start the Discord desktop app and check the status in **Settings → Connections**. |
 | No lyrics for a song | LRCLIB has no match for that title and artist. |
 | Custom CSS has no effect | Save it, then restart Tsukine. |
-| Ads get through | Restart Tsukine to refresh old filter lists, update it, then reload the page. |
 
 Still stuck? [Open an issue](https://github.com/kaiteki-labs/tsukine/issues).
 
@@ -250,12 +221,6 @@ Run the Rust tests with:
 ```sh
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
-
-## Community
-
-[Join the Kaiteki Labs Discord server](https://discord.gg/nghSYYTJYj).
-
-[![Kaiteki Labs Discord server](https://discord.com/api/guilds/1586863206377459744/widget.png?style=banner2)](https://discord.gg/nghSYYTJYj)
 
 ## License
 

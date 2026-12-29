@@ -1,6 +1,8 @@
 // Runs inside YouTube Music. `on` holds the ids enabled at launch; window.tskSet changes them live.
 if (window.top !== window || location.hostname !== "music.youtube.com") return;
 const active = new Set(on), has = id => active.has(id);
+const BANDS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000], stages = new WeakMap();
+let gains = typeof eq === "undefined" ? null : eq; // ten values in dB, or null when off
 let awake = true, rate = 1, skipped = "", context, pending = null, art;
 const player = () => document.querySelector("#movie_player");
 const videoId = () => player()?.getVideoData?.().video_id ||
@@ -51,7 +53,7 @@ Object.defineProperty(HTMLMediaElement.prototype, "volume", {
 const sources = new WeakMap();
 const filter = (type, frequency) => new BiquadFilterNode(context, { type, frequency, gain: 5 });
 const connect = media => {
-  if (!sources.has(media) && !["compressor", "bass", "vocal", "treble", "silence", "fade", "visualizer"].some(has)) return;
+  if (!sources.has(media) && !gains && !["compressor", "bass", "vocal", "treble", "silence", "fade", "visualizer"].some(has)) return;
   context ??= new AudioContext();
   // Only reroute once the context runs, otherwise the song would go silent.
   context.resume().then(() => {
@@ -67,6 +69,14 @@ const connect = media => {
     if (has("vocal")) node = node.connect(filter("peaking", 2000));
     if (has("treble")) node = node.connect(filter("highshelf", 6000));
     if (has("compressor")) node = node.connect(new DynamicsCompressorNode(context));
+    if (gains) {
+      if (!stages.has(media)) stages.set(media, [new GainNode(context), ...BANDS.map(frequency => new BiquadFilterNode(context, { type: "peaking", frequency, Q: 1.41 }))]);
+      const [before, ...bands] = stages.get(media);
+      // Turn everything down by the biggest boost first, so nothing clips.
+      before.gain.value = 10 ** (-Math.max(0, ...gains) / 20);
+      bands.forEach((band, i) => { band.gain.value = gains[i]; });
+      for (const stage of [before, ...bands]) { stage.disconnect(); node = node.connect(stage); }
+    }
     node.connect(media.tskMeter);
     node.connect(media.tskGain);
   });
@@ -267,6 +277,11 @@ setInterval(() => {
   }
 }, 200);
 
+window.tskEq = next => {
+  gains = next;
+  const video = document.querySelector("video");
+  if (video && (sources.has(video) || !video.paused)) connect(video);
+};
 window.tskSet = next => {
   const video = document.querySelector("video"), heard = video?.volume;
   active.clear();

@@ -34,6 +34,16 @@ export default function Lyrics() {
     return () => abort.abort();
   }, [track?.title, track?.artist]);
 
+  const [roman, setRoman] = useState(() => localStorage.getItem("romaji") === "1");
+  const [converted, setConverted] = useState<string[]>([]);
+  const japanese = lines.some(l => /[\u3040-\u30ff]/.test(l.text)); // kana: Japanese, not just Chinese characters
+  useEffect(() => {
+    let stale = false;
+    setConverted([]);
+    if (roman && japanese) invoke<string[]>("romanize", { lines: lines.map(l => l.text) }).then(out => { if (!stale) setConverted(out); });
+    return () => { stale = true; };
+  }, [lines, roman]);
+  const toggleRoman = () => { localStorage.setItem("romaji", roman ? "0" : "1"); setRoman(!roman); };
   const active = track ? lines.reduce((found, l, i) => l.at <= track.position ? i : found, -1) : -1;
   useEffect(() => { const line = current.current, box = line?.parentElement;
     if (line && box) box.scrollTo({ top: line.offsetTop - (box.clientHeight - line.clientHeight) / 2, behavior: "smooth" }); }, [active]);
@@ -50,11 +60,12 @@ export default function Lyrics() {
         <Btn icon={track.playing ? "pause" : "play"} label={track.playing ? "Pause" : "Play"} onClick={() => control("play")} />
         <Btn icon="next" label="Next" onClick={() => control("next")} />
       </div>
+      {japanese && <button className={roman ? "roman active" : "roman"} aria-pressed={roman} onClick={toggleRoman}>Rōmaji</button>}
     </aside>
     <div className="lines">
       {status && <p role="status">{status}</p>}
       {lines.map((l, i) => <p key={i} className={i === active ? "on" : ""} ref={i === active ? current : undefined}
-        {...(Number.isFinite(l.at) && { role: "button", tabIndex: 0, title: "Play from here", onClick: () => control(`seek:${l.at}`), onKeyDown: (e: { key: string }) => e.key === "Enter" && control(`seek:${l.at}`) })}>{l.text}</p>)}
+        {...(Number.isFinite(l.at) && { role: "button", tabIndex: 0, title: "Play from here", onClick: () => control(`seek:${l.at}`), onKeyDown: (e: { key: string }) => e.key === "Enter" && control(`seek:${l.at}`) })}>{converted[i] ?? l.text}</p>)}
     </div>
   </div>;
 }

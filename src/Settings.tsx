@@ -165,7 +165,7 @@ function Shortcuts() {
     // keyCode follows the keyboard layout (AZERTY included) for letters and digits.
     const key = e.keyCode >= 48 && e.keyCode <= 90 ? String.fromCharCode(e.keyCode) : e.code;
     const held = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Super"].filter(Boolean);
-    if (!held.length && !/^(F\d+$|Media)/.test(key)) return setError("Hold Ctrl, Alt, Shift or the Windows key too.");
+    if (!held.length && !/^(F\d+$|Media)/.test(key)) return setError("Hold Ctrl, Alt, Shift or the Windows, Command or Super key too.");
     save({ ...keys, [name]: [...held, key].join("+") });
   };
   return <>
@@ -195,7 +195,7 @@ function Equalizer() {
   const preset = Object.keys(PRESETS).find(name => PRESETS[name].join() === eq.gains.join());
   return <>
     <h1>Equalizer</h1>
-    <p>Works on YouTube Music. Spotify’s protected audio can’t be processed.</p>
+    <p>Works on YouTube Music on Windows. Audio effects are off on Linux and macOS, and Spotify’s protected audio can’t be processed.</p>
     <label className="row"><span>Use the equalizer</span><input type="checkbox" checked={eq.enabled} onChange={e => save({ ...eq, enabled: e.target.checked })} /></label>
     <div className="presets">{Object.keys(PRESETS).map(name =>
       <button key={name} className={preset === name ? "active" : ""} aria-pressed={preset === name} onClick={() => save({ enabled: true, gains: PRESETS[name] })}>{name}</button>)}

@@ -8,3 +8,4 @@ profiles/
 *.key
 *.key.pub
 latest.json
+notes.md

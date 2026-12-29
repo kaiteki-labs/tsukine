@@ -77,9 +77,14 @@ fn create(app: &AppHandle, data: &Path, index: usize) -> Result<(), String> {
     } else {
         builder = builder.initialization_script(include_str!("spotify.js"));
     }
+    // WKWebView leaves "Safari" out of its name, and Google may refuse to sign in without it.
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.user_agent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15");
+    }
     let web = window
         .add_child(builder, LogicalPosition::new(GAP, TOP), LogicalSize::new(1.0, 1.0))
-        .map_err(|e| format!("Could not start WebView2: {e}"))?;
+        .map_err(|e| format!("Could not start the player: {e}"))?;
     if let Some(zoom) = saved_zoom(data) {
         let _ = web.set_zoom(f64::from(zoom) / 100.0);
     }

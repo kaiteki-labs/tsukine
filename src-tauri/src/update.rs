@@ -19,7 +19,8 @@ pub async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
 pub async fn install_update(app: AppHandle) -> Result<(), String> {
     // A portable copy must stay where it is, so it is updated by hand.
     let portable = std::env::current_exe().is_ok_and(|e| e.with_file_name("portable").exists());
-    if portable {
+    // On Linux only the AppImage can replace itself.
+    if portable || (cfg!(target_os = "linux") && std::env::var_os("APPIMAGE").is_none()) {
         return open::that(RELEASES).map_err(|e| e.to_string());
     }
     let update = newer(&app).await?.ok_or("Tsukine is already up to date")?;

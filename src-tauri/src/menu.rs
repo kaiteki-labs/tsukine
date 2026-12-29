@@ -81,7 +81,7 @@ fn build(app: &AppHandle, name: &str) -> tauri::Result<Submenu<Wry>> {
         }
         "options" => {
             add(app, &root, &[("settings", "Settings", "")])?;
-            check(app, &root, "autostart", "Start with Windows", app.autolaunch().is_enabled().unwrap_or(false))?;
+            check(app, &root, "autostart", "Start at login", app.autolaunch().is_enabled().unwrap_or(false))?;
             add(app, &root, &[sep, ("restart", "Restart Tsukine", ""), ("quit", "Quit", "")])?;
         }
         "tray" => add(app, &root, &[("show", "Open Tsukine", ""), ("play", "Play / Pause", ""), ("next", "Next", ""), ("prev", "Previous", ""), sep,

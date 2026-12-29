@@ -53,6 +53,8 @@ Object.defineProperty(HTMLMediaElement.prototype, "volume", {
 const sources = new WeakMap();
 const filter = (type, frequency) => new BiquadFilterNode(context, { type, frequency, gain: 5 });
 const connect = media => {
+  // WebKit (Linux, macOS) can go silent when streamed audio is rerouted, so leave it alone there.
+  if (!window.chrome) return;
   if (!sources.has(media) && !gains && !["compressor", "bass", "vocal", "treble", "silence", "fade", "visualizer"].some(has)) return;
   context ??= new AudioContext();
   // Only reroute once the context runs, otherwise the song would go silent.

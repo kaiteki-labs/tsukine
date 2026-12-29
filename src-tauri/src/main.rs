@@ -171,6 +171,11 @@ fn main() {
             }
             _ => {}
         })
-        .run(tauri::generate_context!())
-        .expect("failed to start Tsukine");
+        .build(tauri::generate_context!())
+        .expect("failed to start Tsukine")
+        .run(|_app, _event| {
+            // A click on the Dock icon brings the window back.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event { menu::show_window(_app); }
+        });
 }

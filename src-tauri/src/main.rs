@@ -10,6 +10,7 @@ mod equalizer;
 mod romaji;
 mod menu;
 mod safe;
+mod debug;
 mod cursor;
 
 use presence::{Presence, Settings};
@@ -147,7 +148,7 @@ fn main() {
             shortcuts::register(app.handle(), &shortcuts::get_shortcuts(app.handle().clone()));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![show_player, navigate, get_discord, set_discord, discord_status, update::check_update, update::install_update, shortcuts::get_shortcuts, shortcuts::set_shortcuts, history::history, history::clear_history, history::play_again, set_frame, menu::open_menu, plugin_list, mini::set_mini, mini::control, now_playing, get_plugins, menu::toggle, equalizer::get_equalizer, equalizer::set_equalizer, romaji::romanize, get_css, set_css, restart, cursor::get_cursor, cursor::set_cursor, safe::safe_mode, safe::end_safe_mode])
+        .invoke_handler(tauri::generate_handler![show_player, navigate, get_discord, set_discord, discord_status, update::check_update, update::install_update, shortcuts::get_shortcuts, shortcuts::set_shortcuts, history::history, history::clear_history, history::play_again, set_frame, menu::open_menu, plugin_list, mini::set_mini, mini::control, now_playing, get_plugins, menu::toggle, equalizer::get_equalizer, equalizer::set_equalizer, romaji::romanize, get_css, set_css, restart, cursor::get_cursor, cursor::set_cursor, debug::get_debug, debug::set_debug, debug::open_debug_folder, safe::safe_mode, safe::end_safe_mode])
         .on_window_event(|window, event| match event {
             WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
                 engine::layout(window.app_handle());

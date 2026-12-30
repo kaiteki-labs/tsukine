@@ -2,6 +2,11 @@
 
 What changed in each version. The section for a version becomes the text of its GitHub release.
 
+## 0.17.0
+
+### Added
+- Debug API (alpha, Windows): a sandboxed Lua script that can block the players’ web requests. Off by default.
+
 ## 0.16.0
 
 ### Added

@@ -88,6 +88,7 @@ fn create(app: &AppHandle, data: &Path, index: usize) -> Result<(), String> {
     let web = window
         .add_child(builder, LogicalPosition::new(GAP, TOP), LogicalSize::new(1.0, 1.0))
         .map_err(|e| format!("Could not start the player: {e}"))?;
+    crate::debug::attach(&web, data);
     if let Some(zoom) = saved_zoom(data) {
         let _ = web.set_zoom(f64::from(zoom) / 100.0);
     }

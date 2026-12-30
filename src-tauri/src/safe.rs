@@ -8,7 +8,10 @@ fn file(app: &AppHandle, name: &str) -> Option<PathBuf> {
 
 pub fn start(app: &AppHandle) {
     let (Some(marker), Some(plugins), Some(off)) = (file(app, "starting"), file(app, "plugins.json"), file(app, "plugins.safe.json")) else { return };
-    if marker.exists() { let _ = fs::rename(plugins, off); }
+    if marker.exists() {
+        let _ = fs::rename(plugins, off);
+        if let Some(debug) = file(app, "debug-on") { let _ = fs::remove_file(debug); }
+    }
     if let Some(dir) = marker.parent() { let _ = fs::create_dir_all(dir); }
     let _ = fs::write(&marker, "");
     std::thread::spawn(move || {

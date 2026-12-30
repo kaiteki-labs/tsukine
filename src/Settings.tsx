@@ -4,6 +4,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import logo from "./assets/logo.png";
 import { Comfort, Privacy, SongRules } from "./extras";
+import { Debug } from "./Debug";
 import { ExternalPlugins } from "./external";
 import { applyTheme, COLORS, Palette, readPalette, useNowPlaying } from "./shared";
 
@@ -314,7 +315,7 @@ const About = () => {
   </div>;
 };
 
-const pages = { Plugins, Appearance, Equalizer, Playback: SongRules, Connections: () => <><h1>Connections</h1><Discord /><Scrobbling /></>, Shortcuts, History, Privacy, About };
+const pages = { Plugins, Appearance, Equalizer, Playback: SongRules, Connections: () => <><h1>Connections</h1><Discord /><Scrobbling /></>, Shortcuts, History, Privacy, Debug, About };
 
 export default function Settings() {
   const [page, setPage] = useState<keyof typeof pages>("Plugins");

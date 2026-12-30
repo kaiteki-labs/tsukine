@@ -20,6 +20,12 @@ notify-rust = "4"
 tauri-plugin-updater = "2"
 kakasi = "0.1"
 
+# The alpha debug API.
+[target.'cfg(windows)'.dependencies]
+mlua = { version = "0.11", features = ["luau"] }
+webview2-com = "0.39"
+windows = "0.62"
+
 [profile.release]
 strip = true
 lto = true

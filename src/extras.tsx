@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
 import { applyTheme } from "./shared";
 
 const get = (key: string) => localStorage.getItem(key) ?? "";
@@ -89,4 +90,35 @@ export function Privacy() {
     <h1>Privacy</h1>
     <div className="rows">{services.map(([name, when, what]) => <div className="row" key={name}><span>{name}<small>{when}: {what}</small></span></div>)}</div>
   </>;
+}
+
+/** Days in a row with music, and the last five weeks: the stronger the colour, the more songs. */
+export function Diary({ times }: { times: number[] }) {
+  const [on, setOn] = useState(get("streak") !== "0");
+  const counts = new Map<string, number>();
+  for (const at of times) { const day = new Date(at * 1000).toDateString(); counts.set(day, (counts.get(day) ?? 0) + 1); }
+  const ago = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toDateString(); };
+  let streak = 0;
+  // Today not having started yet doesn't break the streak.
+  for (let n = counts.has(ago(0)) ? 0 : 1; counts.has(ago(n)); n++) streak++;
+  const most = Math.max(1, ...counts.values());
+  return <>
+    <h2>Music diary</h2>
+    <label className="row"><span>Listening streak<small>{on ? `${streak} day${streak === 1 ? "" : "s"}, from your last 500 songs` : "Off"}</small></span>
+      <input type="checkbox" checked={on} onChange={e => { localStorage.setItem("streak", e.target.checked ? "1" : "0"); setOn(e.target.checked); }} /></label>
+    <div className="diary">{Array.from({ length: 35 }, (_, i) => {
+      const day = ago(34 - i), n = counts.get(day) ?? 0;
+      return <i key={day} title={`${day}: ${n} songs`} style={n ? { background: "var(--accent)", opacity: .3 + .7 * n / most } : undefined} />;
+    })}</div>
+  </>;
+}
+
+export function ErrorReport() {
+  const [status, setStatus] = useState("");
+  const copy = async () => {
+    const report = [`Tsukine ${await getVersion()}`, navigator.userAgent, `Plugins: ${(await invoke<string[]>("get_plugins")).join(", ") || "none"}`].join("\n");
+    await navigator.clipboard.writeText(report);
+    setStatus("Copied. No songs or account details are in it.");
+  };
+  return <p><button onClick={() => copy().catch(e => setStatus(String(e)))}>Copy error report</button> <span role="status">{status}</span></p>;
 }

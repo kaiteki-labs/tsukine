@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { shareSong } from "./share";
 import { Backdrop, Btn, useNowPlaying } from "./shared";
 
 type Line = { at: number; text: string };
@@ -35,6 +36,9 @@ export default function Lyrics() {
   }, [track?.title, track?.artist]);
 
   const [roman, setRoman] = useState(() => localStorage.getItem("romaji") === "1");
+  const [size, setSize] = useState(() => Number(localStorage.getItem("lyricsSize")) || 1);
+  const [centred, setCentred] = useState(() => localStorage.getItem("lyricsCentred") === "1");
+  const [shared, setShared] = useState("");
   const [converted, setConverted] = useState<string[]>([]);
   const japanese = lines.some(l => /[\u3040-\u30ff]/.test(l.text)); // kana: Japanese, not just Chinese characters
   useEffect(() => {
@@ -69,8 +73,14 @@ export default function Lyrics() {
       {lines.some(l => Number.isFinite(l.at)) && <p>
         <button onClick={() => shift(-0.5)}>Earlier</button> {offset > 0 ? "+" : ""}{offset}s <button onClick={() => shift(0.5)}>Later</button>
       </p>}
+      <p>
+        <button aria-label="Smaller lyrics" onClick={() => { const n = Math.max(.7, size - .1); localStorage.setItem("lyricsSize", String(n)); setSize(n); }}>A−</button>{" "}
+        <button aria-label="Larger lyrics" onClick={() => { const n = Math.min(1.6, size + .1); localStorage.setItem("lyricsSize", String(n)); setSize(n); }}>A+</button>{" "}
+        <button aria-pressed={centred} onClick={() => { localStorage.setItem("lyricsCentred", centred ? "0" : "1"); setCentred(!centred); }}>Centre</button>
+      </p>
+      <p><button onClick={() => shareSong(track).then(() => setShared("Image copied."), e => setShared(String(e)))}>Copy share card</button> <span role="status">{shared}</span></p>
     </aside>
-    <div className="lines">
+    <div className={centred ? "lines centred" : "lines"} style={{ "--lyrics": size } as React.CSSProperties}>
       {status && <p role="status">{status}</p>}
       {lines.map((l, i) => <p key={i} className={i === active ? "on" : ""} ref={i === active ? current : undefined}
         {...(Number.isFinite(l.at) && { role: "button", tabIndex: 0, title: "Play from here", onClick: () => control(`seek:${l.at + offset}`), onKeyDown: (e: { key: string }) => e.key === "Enter" && control(`seek:${l.at + offset}`) })}>{converted[i] ?? l.text}</p>)}

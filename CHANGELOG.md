@@ -2,6 +2,13 @@
 
 What changed in each version. The section for a version becomes the text of its GitHub release.
 
+## 0.18.0
+
+### Added
+- A button to add `.lua` scripts to the debug API, and more than one can run.
+- Lyrics text size and centring, and a share card for the current song.
+- A music diary with a listening streak, and a copyable error report.
+
 ## 0.17.0
 
 ### Added

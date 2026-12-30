@@ -1,6 +1,6 @@
 # Debug API (alpha)
 
-Switch it on in **Settings → Debug**, edit `debug.lua` in the folder it opens, then restart Tsukine. It may change or be removed. Windows only.
+Switch it on in **Settings → Debug**, press **Add .lua script** (or edit `scripts/debug.lua` in the folder), then restart Tsukine. With several scripts, a request is blocked if any of them returns `false`. It may change or be removed. Windows only.
 
 | In the script | What it does |
 | --- | --- |

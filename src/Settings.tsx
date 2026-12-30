@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import logo from "./assets/logo.png";
-import { Comfort, Privacy, SongRules } from "./extras";
+import { Comfort, Diary, ErrorReport, Privacy, SongRules } from "./extras";
 import { Debug } from "./Debug";
 import { ExternalPlugins } from "./external";
 import { applyTheme, COLORS, Palette, readPalette, useNowPlaying } from "./shared";
@@ -236,6 +236,7 @@ function History() {
       {top.map(([artist, n]) => <div className="bar" key={artist}><i style={{ width: `${(n / top[0][1]) * 100}%` }} /><span>{artist}</span><b>{n}</b></div>)}
       <h2>Top songs</h2>
       {songs.map(([name, n]) => <div className="bar" key={name}><i style={{ width: `${(n / songs[0][1]) * 100}%` }} /><span>{name}</span><b>{n}</b></div>)}
+      <Diary times={items.map(i => i.at)} />
       <h2>Recently played</h2></>}
     {items.slice(0, 100).map(i => <button className="played" key={i.at + i.title} disabled={!i.url} title="Play again"
       onClick={() => invoke("play_again", { url: i.url }).catch(e => setError(String(e)))}>
@@ -312,6 +313,7 @@ const About = () => {
   <h1>Tsukine <span lang="ja">月音</span></h1>
   <p>Version {version}. An unofficial YouTube Music client, not affiliated with Google or YouTube.</p>
   <p>Change the keyboard shortcuts under Shortcuts.</p>
+  <ErrorReport />
   </div>;
 };
 

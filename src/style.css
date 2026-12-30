@@ -155,3 +155,8 @@ main{display:flex;flex-direction:column}main>.settings,main>.lyrics,main>.empty{
 html.large main{zoom:1.15}
 /* Short rather than none: the splash screen waits for its animation to end. */
 html.still *,html.still *::before,html.still *::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}
+.lines{font-size:calc(26px * var(--lyrics,1))}
+.lines.centred{text-align:center}
+.lines.centred p{transform-origin:center}
+.diary{display:grid;grid-template-columns:repeat(7,18px);gap:4px}
+.diary i{height:18px;border-radius:4px;background:var(--raised)}

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
-import logo from "./assets/logo.png";
+import { legacyDesign, logo, setLegacyDesign } from "./brand";
 import { Comfort, Diary, ErrorReport, Privacy, SongRules } from "./extras";
 import { Debug } from "./Debug";
 import { ExternalPlugins } from "./external";
@@ -140,7 +140,7 @@ function Scrobbling() {
   </section>;
 }
 
-const themes = ["sakura", "midnight", "oled", "graphite", "light", "contrast"];
+const themes = ["sakura", "midnight", "oled", "graphite", "light", "contrast", "mono", "silver", "violet"];
 const colorNames: Palette = { bg: "Background", surface: "Panels", raised: "Buttons and cards", line: "Borders", text: "Text", muted: "Secondary text", accent: "Accent" };
 const shownColors = () => {
   const style = getComputedStyle(document.documentElement);
@@ -212,6 +212,11 @@ function Appearance() {
     </div>
     <ThemeEditor theme={theme} onCustom={() => setTheme("custom")} />
     <Cursor />
+    <h2>Design</h2>
+    <label className="row"><span>Legacy design<small>The earlier layout, logo and theme</small></span>
+      <input type="checkbox" checked={legacyDesign} onChange={e => setLegacyDesign(e.target.checked)} /></label>
+    {!legacyDesign && <label className="row"><span>Legacy logo<small>Keep the new layout with the earlier logo</small></span>
+      <input type="checkbox" checked={localStorage.getItem("legacyLogo") === "1"} onChange={e => { localStorage.setItem("legacyLogo", e.target.checked ? "1" : "0"); location.reload(); }} /></label>}
     <Comfort />
     <CustomCss />
   </>;

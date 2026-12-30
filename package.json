@@ -10,6 +10,8 @@
     "release": "node scripts/release.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.2",
+    "@fontsource-variable/manrope": "^6.0.0",
     "@tauri-apps/api": "^2",
     "react": "^18",
     "react-dom": "^18"

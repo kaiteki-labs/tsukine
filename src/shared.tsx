@@ -36,7 +36,7 @@ export function readPalette(json: string | null): Palette | null {
   } catch { return null; }
 }
 
-export function applyTheme(name = localStorage.getItem("theme") ?? "sakura") {
+export function applyTheme(name = localStorage.getItem("theme") ?? (localStorage.getItem("design") === "legacy" ? "sakura" : "mono")) {
   localStorage.setItem("theme", name);
   const root = document.documentElement;
   root.dataset.theme = name;

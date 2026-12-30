@@ -41,14 +41,24 @@ async fn show_player(app: AppHandle, visible: bool, provider: String) -> Result<
 }
 
 #[tauri::command]
+fn set_layout(app: AppHandle, left: u32, bottom: u32) {
+    engine::set_insets(&app, left, bottom);
+}
+
+#[tauri::command]
 async fn navigate(app: AppHandle, action: String) -> Result<(), String> {
+    let web = engine::current(&app).ok_or("Player not open")?;
+    let service = web.label();
     let script = match action.as_str() {
+        "home" => "location.href = '/'",
+        "explore" => match service { "spotify" => "location.href = '/search'", "deezer" => "location.href = '/channels/explore'", _ => "location.href = '/explore'" },
+        "library" => match service { "spotify" => "location.href = '/collection/tracks'", "deezer" => "location.href = '/profile/me/loved'", _ => "location.href = '/library'" },
         "back" => "history.back()",
         "forward" => "history.forward()",
         "reload" => "location.reload()",
         _ => return Err("Unknown action".into()),
     };
-    engine::current(&app).ok_or("Player not open")?.eval(script).map_err(|e| e.to_string())
+    web.eval(script).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -148,7 +158,7 @@ fn main() {
             shortcuts::register(app.handle(), &shortcuts::get_shortcuts(app.handle().clone()));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![show_player, navigate, get_discord, set_discord, discord_status, update::check_update, update::install_update, shortcuts::get_shortcuts, shortcuts::set_shortcuts, history::history, history::clear_history, history::play_again, set_frame, menu::open_menu, plugin_list, mini::set_mini, mini::control, now_playing, get_plugins, menu::toggle, equalizer::get_equalizer, equalizer::set_equalizer, romaji::romanize, get_css, set_css, restart, cursor::get_cursor, cursor::set_cursor, debug::get_debug, debug::set_debug, debug::open_debug_folder, debug::add_debug_script, debug::remove_debug_script, safe::safe_mode, safe::end_safe_mode])
+        .invoke_handler(tauri::generate_handler![show_player, navigate, get_discord, set_discord, discord_status, update::check_update, update::install_update, shortcuts::get_shortcuts, shortcuts::set_shortcuts, history::history, history::clear_history, history::play_again, set_frame, menu::open_menu, plugin_list, mini::set_mini, mini::control, now_playing, get_plugins, menu::toggle, equalizer::get_equalizer, equalizer::set_equalizer, romaji::romanize, get_css, set_css, restart, set_layout, cursor::get_cursor, cursor::set_cursor, debug::get_debug, debug::set_debug, debug::open_debug_folder, debug::add_debug_script, debug::remove_debug_script, safe::safe_mode, safe::end_safe_mode])
         .on_window_event(|window, event| match event {
             WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
                 engine::layout(window.app_handle());

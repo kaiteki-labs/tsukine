@@ -3,8 +3,8 @@ import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import logo from "./assets/logo.png";
-import icon from "./assets/icon.png";
+import { icon, legacyDesign, logo } from "./brand";
+import { PlayerBar, Sidebar } from "./Shell";
 import Lyrics from "./Lyrics";
 import Mini from "./Mini";
 import "../src-tauri/src/cursor.js";
@@ -78,6 +78,7 @@ function App() {
     addEventListener("offline", update);
     return () => { removeEventListener("online", update); removeEventListener("offline", update); };
   }, []);
+  useEffect(() => { invoke("set_layout", legacyDesign ? { left: 0, bottom: 0 } : { left: 200, bottom: 76 }).catch(fail); }, []);
   const asking = prompt !== null; // the players draw above this page, so they hide meanwhile
 
   useEffect(() => { invoke("show_player", { visible: !loading && page === "music" && !mini && !asking && online, provider: service }).then(() => setError(""), fail); }, [loading, page, mini, service, asking, online]);
@@ -111,34 +112,43 @@ function App() {
   const tab = (id: typeof page, label: string) =>
     <Btn icon={id} label={label} className={page === id ? "active" : ""} onClick={() => setPage(id)} />;
 
+  const content = (
+      <main>
+        {error && <p role="alert">{error}</p>}
+        {prompt ?? (page === "lyrics" ? <Lyrics /> : page === "settings" ? <Settings /> : !online &&
+          <div className="prompt"><div><h2>You’re offline</h2><p>Your player comes back with the connection. If it then shows an error, press Reload.</p></div></div>)}
+      </main>
+  );
+  // Home, Explore and Library open inside the current player.
+  const go = (action: string) => { setPage("music"); nav(action); };
+
   return (
     <div className="app">
       <nav className="titlebar">
-        <img src={icon} alt="Tsukine" data-tauri-drag-region />
+        {legacyDesign && <img src={icon} alt="Tsukine" data-tauri-drag-region />}
         <Btn className="nav" icon="back" label="Back" disabled={page !== "music"} onClick={() => nav("back")} />
         <Btn className="nav" icon="forward" label="Forward" disabled={page !== "music"} onClick={() => nav("forward")} />
         <Btn className="nav" icon="reload" label="Reload" disabled={page !== "music"} onClick={() => nav("reload")} />
         {["Playback", "View", "Go", "Plugins", "Options"].map(name =>
           <button key={name} onClick={() => invoke("open_menu", { name: name.toLowerCase() }).catch(fail)}>{name}</button>)}
-        <div className="now" data-tauri-drag-region>{now && <span>{now.art && <img src={now.art} alt="" />}<em><b>{now.title}</b>&ensp;{now.artist}</em>{now.playing && <i className="eq" aria-label="Playing"><s /><s /><s /></i>}</span>}</div>
+        <div className="now" data-tauri-drag-region>{legacyDesign && now && <span>{now.art && <img src={now.art} alt="" />}<em><b>{now.title}</b>&ensp;{now.artist}</em>{now.playing && <i className="eq" aria-label="Playing"><s /><s /><s /></i>}</span>}</div>
         {update && <button className="primary" disabled={progress !== null} title={`Install ${update} and restart`}
           onClick={() => { setProgress(0); setError(""); invoke("install_update").then(() => setProgress(null), e => { setProgress(null); fail(e); }); }}>
           {progress !== null ? `${progress}%` : error.startsWith("Update") ? "Retry update" : `Update ${update}`}</button>}
-        <div className="seg">{[["ytmusic", "YT Music"], ["spotify", "Spotify"], ["deezer", "Deezer"]].map(([id, label]) =>
+        {legacyDesign && <><div className="seg">{[["ytmusic", "YT Music"], ["spotify", "Spotify"], ["deezer", "Deezer"]].map(([id, label]) =>
           <button key={id} className={service === id ? "active" : ""} aria-pressed={service === id} onClick={() => pick(id)}>{label}</button>)}
         </div>
-        <div className="seg">{tab("music", "Music")}{tab("lyrics", "Lyrics")}{tab("settings", "Settings")}</div>
+        <div className="seg">{tab("music", "Music")}{tab("lyrics", "Lyrics")}{tab("settings", "Settings")}</div></>}
         <Btn icon="mini" label="Mini player" onClick={() => toggleMini(true)} />
         <Btn icon="pin" label="Always on top" className={pinned ? "active" : ""} onClick={() => win.setAlwaysOnTop(!pinned).then(() => setPinned(!pinned), fail)} />
         <Btn icon="min" label="Minimize" onClick={() => win.minimize()} />
         <Btn icon="max" label="Maximize" onClick={() => win.toggleMaximize()} />
         <Btn icon="close" label="Close to tray" className="close" onClick={() => win.close()} />
       </nav>
-      <main>
-        {error && <p role="alert">{error}</p>}
-        {prompt ?? (page === "lyrics" ? <Lyrics /> : page === "settings" ? <Settings /> : !online &&
-          <div className="prompt"><div><h2>You’re offline</h2><p>Your player comes back with the connection. If it then shows an error, press Reload.</p></div></div>)}
-      </main>
+      {legacyDesign ? content : <>
+        <div className="body"><Sidebar page={page} service={service} onPage={setPage} onService={pick} onGo={go} />{content}</div>
+        <PlayerBar />
+      </>}
     </div>
   );
 }

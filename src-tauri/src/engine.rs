@@ -7,6 +7,15 @@ pub const PROVIDERS: [(&str, &str); 3] = [("ytmusic", "https://music.youtube.com
 // Must match the header height in style.css.
 const TOP: f64 = 44.0;
 const GAP: f64 = 8.0;
+// Room for the sidebar and player bar of the 2.0 design; both zero in the legacy one.
+static LEFT: AtomicUsize = AtomicUsize::new(0);
+static BOTTOM: AtomicUsize = AtomicUsize::new(0);
+
+pub fn set_insets(app: &AppHandle, left: u32, bottom: u32) {
+    LEFT.store(left as usize, Ordering::Relaxed);
+    BOTTOM.store(bottom as usize, Ordering::Relaxed);
+    layout(app);
+}
 
 // Whether the current page wants a player on screen, which service is shown, and which was last heard.
 static WANTED: AtomicBool = AtomicBool::new(false);
@@ -170,8 +179,9 @@ pub fn layout(app: &AppHandle) {
     let Some(window) = app.get_window("main") else { return };
     let (Ok(size), Ok(scale)) = (window.inner_size(), window.scale_factor()) else { return };
     let size = size.to_logical::<f64>(scale);
+    let (left, bottom) = (LEFT.load(Ordering::Relaxed) as f64, BOTTOM.load(Ordering::Relaxed) as f64);
     for web in all(app) {
-        let _ = web.set_position(LogicalPosition::new(GAP, TOP));
-        let _ = web.set_size(LogicalSize::new((size.width - 2.0 * GAP).max(1.0), (size.height - TOP - GAP).max(1.0)));
+        let _ = web.set_position(LogicalPosition::new(left + GAP, TOP));
+        let _ = web.set_size(LogicalSize::new((size.width - left - 2.0 * GAP).max(1.0), (size.height - TOP - bottom - GAP).max(1.0)));
     }
 }

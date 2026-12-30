@@ -40,9 +40,18 @@ function Plugins() {
   const use = async (wanted: string[]) => {
     for (const [id] of list) if (on.includes(id) !== wanted.includes(id)) await toggle(id);
   };
+  const [safe, setSafe] = useState<string[]>([]);
+  useEffect(() => { invoke<string[]>("safe_mode").then(setSafe, fail); }, []);
+  const leave = async (restore: boolean) => {
+    if (restore) await use(safe);
+    await invoke("end_safe_mode");
+    setSafe([]);
+  };
   const found = list.filter(([id, name]) => `${name} ${info[id]?.[1]}`.toLowerCase().includes(query.toLowerCase()));
   return <>
     <h1>Plugins</h1>
+    {safe.length > 0 && <p role="alert">Tsukine closed unexpectedly while starting, so your plugins were turned off.{" "}
+      <button disabled={!list.length} onClick={() => leave(true)}>Turn them back on</button> <button onClick={() => leave(false)}>Keep them off</button></p>}
     <div className="presets">{Object.entries(presets).map(([name, ids]) =>
       <button key={name} title={name === "Clean" ? "Turns every plugin off (the default)" : "Replaces your current plugins"} onClick={() => use(ids)}>{name}</button>)}
     </div>
@@ -166,6 +175,31 @@ function ThemeEditor({ theme, onCustom }: { theme?: string; onCustom: () => void
   </>;
 }
 
+function PetSettings() {
+  const [on, setOn] = useState(() => !!localStorage.getItem("pet"));
+  const [status, setStatus] = useState("");
+  const toggle = (next: boolean) => invoke("set_pet", { on: next }).then(() => {
+    setOn(next);
+    if (next) localStorage.setItem("pet", "1"); else localStorage.removeItem("pet");
+  }, e => setStatus(String(e)));
+  const skin = (file?: File) => {
+    if (!file) return;
+    if (file.size > 1_000_000) return setStatus("Pick an image under 1 MB.");
+    const reader = new FileReader();
+    reader.onload = () => {
+      try { localStorage.setItem("petSkin", reader.result as string); setStatus("Skin saved."); }
+      catch { setStatus("There isn’t room to save that image."); }
+    };
+    reader.readAsDataURL(file);
+  };
+  return <>
+    <h2>Desktop pet</h2>
+    <label className="row"><span>Show the pet<small>Click to play or pause, drag to move, right-click to open Tsukine</small></span><input type="checkbox" checked={on} onChange={e => toggle(e.target.checked)} /></label>
+    <label className="field">Custom skin (image or GIF)<input type="file" accept="image/*" onChange={e => skin(e.target.files?.[0])} /></label>
+    <p><button onClick={() => { localStorage.removeItem("petSkin"); setStatus("Using the Tsukine mascot."); }}>Use the mascot</button> <span role="status">{status}</span></p>
+  </>;
+}
+
 function Appearance() {
   const [theme, setTheme] = useState(document.documentElement.dataset.theme);
   const own = readPalette(localStorage.getItem("customTheme"));
@@ -178,6 +212,7 @@ function Appearance() {
       </button>)}
     </div>
     <ThemeEditor theme={theme} onCustom={() => setTheme("custom")} />
+    <PetSettings />
     <CustomCss />
   </>;
 }

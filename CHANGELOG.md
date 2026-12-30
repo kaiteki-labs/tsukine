@@ -5,6 +5,9 @@ What changed in each version. The section for a version becomes the text of its 
 ## 0.14.0
 
 ### Added
+- A “What’s new” window after an update.
+- A desktop pet, with your own image as its skin if you like.
+- Safe mode: plugins are turned off after a crash at startup.
 - Plugin presets: Clean, Cosy and Power.
 - A plugin that remembers each song’s volume and speed.
 - Lyrics timing offset per song.

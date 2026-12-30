@@ -7,7 +7,9 @@ import logo from "./assets/logo.png";
 import icon from "./assets/icon.png";
 import Lyrics from "./Lyrics";
 import Mini from "./Mini";
+import Pet from "./Pet";
 import Settings from "./Settings";
+import { usePrompt } from "./Prompts";
 import { applyTheme, Btn, useNowPlaying, useUpdate } from "./shared";
 import "./style.css";
 
@@ -63,8 +65,10 @@ function App() {
   const [error, setError] = useState("");
   const fail = (e: unknown) => setError(String(e));
   const win = getCurrentWindow();
+  const prompt = usePrompt();
+  const asking = prompt !== null; // the players draw above this page, so they hide meanwhile
 
-  useEffect(() => { invoke("show_player", { visible: !loading && page === "music" && !mini, provider: service }).then(() => setError(""), fail); }, [loading, page, mini, service]);
+  useEffect(() => { invoke("show_player", { visible: !loading && page === "music" && !mini && !asking, provider: service }).then(() => setError(""), fail); }, [loading, page, mini, service, asking]);
   const toggleMini = (on: boolean) => invoke("set_mini", { mini: on }).then(() => { setMini(on); setPinned(false); }, fail);
   useEffect(() => {
     const off = listen<boolean>("awake", e => document.documentElement.toggleAttribute("data-idle", !e.payload));
@@ -85,6 +89,10 @@ function App() {
       if (id === "pin") win.isAlwaysOnTop().then(on => win.setAlwaysOnTop(!on).then(() => setPinned(!on), fail));
     });
     return () => { off.then(stop => stop()); };
+  }, []);
+  useEffect(() => {
+    if (localStorage.getItem("pet")) invoke("set_pet", { on: true }).catch(fail);
+    invoke<string[]>("safe_mode").then(off => off.length && setPage("settings"), fail);
   }, []);
   if (loading) return <Splash onDone={() => setLoading(false)} />;
   if (mini) return <Mini onExit={() => toggleMini(false)} />;
@@ -117,11 +125,12 @@ function App() {
       </nav>
       <main>
         {error && <p role="alert">{error}</p>}
-        {page === "lyrics" && <Lyrics />}
-        {page === "settings" && <Settings />}
+        {prompt ?? (page === "lyrics" ? <Lyrics /> : page === "settings" && <Settings />)}
       </main>
     </div>
   );
 }
 applyTheme();
-createRoot(document.getElementById("root")!).render(<App />);
+const pet = getCurrentWindow().label === "pet";
+if (pet && !/Mac/.test(navigator.userAgent)) document.documentElement.classList.add("clear");
+createRoot(document.getElementById("root")!).render(pet ? <Pet /> : <App />);

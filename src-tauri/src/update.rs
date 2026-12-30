@@ -23,6 +23,7 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
     if portable || (cfg!(target_os = "linux") && std::env::var_os("APPIMAGE").is_none()) {
         return open::that(RELEASES).map_err(|e| e.to_string());
     }
+    crate::safe::clean_exit(&app);
     let update = newer(&app).await?.ok_or("Tsukine is already up to date")?;
     let (handle, mut done) = (app.clone(), 0usize);
     let installer = update

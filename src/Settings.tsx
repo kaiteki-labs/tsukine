@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import logo from "./assets/logo.png";
+import { ExternalPlugins } from "./external";
 import { applyTheme, COLORS, Palette, readPalette, useNowPlaying } from "./shared";
 
 const presets: Record<string, string[]> = {
@@ -70,6 +71,7 @@ function Plugins() {
         </div>
       </section>;
     })}
+    <ExternalPlugins />
   </>;
 }
 

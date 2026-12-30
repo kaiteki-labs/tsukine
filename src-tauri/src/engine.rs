@@ -3,7 +3,7 @@ use std::path::Path;
 use std::sync::{atomic::{AtomicBool, AtomicUsize, Ordering}, Mutex};
 use tauri::{webview::{PageLoadEvent, WebviewBuilder}, AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Webview, WebviewUrl};
 
-pub const PROVIDERS: [(&str, &str); 2] = [("ytmusic", "https://music.youtube.com"), ("spotify", "https://open.spotify.com")];
+pub const PROVIDERS: [(&str, &str); 3] = [("ytmusic", "https://music.youtube.com"), ("spotify", "https://open.spotify.com"), ("deezer", "https://www.deezer.com")];
 // Must match the header height in style.css.
 const TOP: f64 = 44.0;
 const GAP: f64 = 8.0;
@@ -75,8 +75,10 @@ fn create(app: &AppHandle, data: &Path, index: usize) -> Result<(), String> {
         builder = builder
             .initialization_script(format!("(() => {{ const on = {on};\nconst css = {css};\nconst eq = {eq};\n{}\n}})();", include_str!("plugins.js")))
             .initialization_script(format!("(() => {{\n{}\n}})();", include_str!("panel.js")));
-    } else {
+    } else if name == "spotify" {
         builder = builder.initialization_script(include_str!("spotify.js"));
+    } else {
+        builder = builder.initialization_script(include_str!("deezer.js"));
     }
     // WKWebView leaves "Safari" out of its name, and Google may refuse to sign in without it.
     #[cfg(target_os = "macos")]

@@ -68,7 +68,7 @@ fn build(app: &AppHandle, name: &str) -> tauri::Result<Submenu<Wry>> {
             check(app, &root, "fullscreen", "Full screen", window.as_ref().is_some_and(|w| w.is_fullscreen().unwrap_or(false)))?;
             add(app, &sub(app, &root, "Zoom")?, &[("zoomin", "Zoom in", ""), ("zoomout", "Zoom out", ""), ("zoomreset", "Actual size", "")])?;
         }
-        "go" => add(app, &root, &[("ytmusic", "YouTube Music", ""), ("spotify", "Spotify", ""), sep, ("home", "Home", ""), ("explore", "Explore", ""), ("library", "Library", ""), sep,
+        "go" => add(app, &root, &[("ytmusic", "YouTube Music", ""), ("spotify", "Spotify", ""), ("deezer", "Deezer", ""), sep, ("home", "Home", ""), ("explore", "Explore", ""), ("library", "Library", ""), sep,
             ("back", "Back", ""), ("forward", "Forward", ""), ("reload", "Reload", "")])?,
         "plugins" => {
             for (group, ids) in GROUPS {
@@ -159,6 +159,7 @@ pub fn handle(app: &AppHandle, event: MenuEvent) {
     let eval = |script: &str| if let Some(web) = engine::current(app) { let _ = web.eval(script); };
     let youtube = |script: &str| if let Some(web) = app.get_webview("ytmusic") { let _ = web.eval(script); };
     let spotify = engine::current(app).is_some_and(|w| w.label() == "spotify");
+    let deezer = engine::current(app).is_some_and(|w| w.label() == "deezer");
     if let Some(plugin) = id.strip_prefix("plugin:") {
         return toggle_plugin(app, plugin);
     }
@@ -176,7 +177,7 @@ pub fn handle(app: &AppHandle, event: MenuEvent) {
             let auto = app.autolaunch();
             let _ = if auto.is_enabled().unwrap_or(false) { auto.disable() } else { auto.enable() };
         }
-        "music" | "lyrics" | "settings" | "plugins" | "mini" | "pin" | "ytmusic" | "spotify" => open_page(app, id),
+        "music" | "lyrics" | "settings" | "plugins" | "mini" | "pin" | "ytmusic" | "spotify" | "deezer" => open_page(app, id),
         "zoomin" | "zoomout" | "zoomreset" => {
             let data = crate::data_dir(app).ok();
             let current = data.as_deref().and_then(engine::saved_zoom).unwrap_or(100);
@@ -192,8 +193,8 @@ pub fn handle(app: &AppHandle, event: MenuEvent) {
         },
         "moon" => { let _ = app.emit_to("main", "menu", "music"); youtube("window.tskMoon?.()") }
         "home" => eval("location.href = '/'"),
-        "explore" => eval(if spotify { "location.href = '/search'" } else { "location.href = '/explore'" }),
-        "library" => eval(if spotify { "location.href = '/collection/tracks'" } else { "location.href = '/library'" }),
+        "explore" => eval(if deezer { "location.href = '/channels/explore'" } else if spotify { "location.href = '/search'" } else { "location.href = '/explore'" }),
+        "library" => eval(if deezer { "location.href = '/profile/me/loved'" } else if spotify { "location.href = '/collection/tracks'" } else { "location.href = '/library'" }),
         "back" => eval("history.back()"),
         "forward" => eval("history.forward()"),
         "reload" => eval("location.reload()"),

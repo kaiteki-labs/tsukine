@@ -52,6 +52,8 @@ pub async fn play_again(app: AppHandle, url: String) -> Result<(), String> {
         "ytmusic"
     } else if url.starts_with("https://open.spotify.com/") {
         "spotify"
+    } else if url.starts_with("https://www.deezer.com/") {
+        "deezer"
     } else {
         return Err("This song has no link".into());
     };

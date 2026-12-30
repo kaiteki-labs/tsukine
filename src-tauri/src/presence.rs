@@ -81,7 +81,7 @@ fn activity<'a>(t: &'a Track, s: &Settings, title: &'a str, artist: &'a str, alb
     // A progress bar only makes sense while the song is moving.
     if t.playing && t.duration > 0 { a = a.timestamps(Timestamps::new().start(start).end(start + t.duration)); }
     if s.button && t.url.starts_with("https://") && t.url.len() <= 512 {
-        a = a.buttons(vec![Button::new(if t.url.starts_with("https://open.spotify.com") { "Listen on Spotify" } else { "Listen on YouTube Music" }, &t.url)]);
+        a = a.buttons(vec![Button::new(if t.url.starts_with("https://open.spotify.com") { "Listen on Spotify" } else if t.url.starts_with("https://www.deezer.com") { "Listen on Deezer" } else { "Listen on YouTube Music" }, &t.url)]);
     }
     a
 }

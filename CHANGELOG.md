@@ -5,6 +5,8 @@ What changed in each version. The section for a version becomes the text of its 
 ## 0.15.0
 
 ### Added
+- Deezer, next to YouTube Music and Spotify.
+- External plugins, sandboxed, with a documented API.
 - The Tsukine cursor inside the app. Turn it off in Settings → Appearance.
 - A random theme button.
 

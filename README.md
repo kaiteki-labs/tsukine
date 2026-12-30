@@ -325,6 +325,10 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 [![Kaiteki Labs Discord server](https://discord.com/api/guilds/1586863206377459744/widget.png?style=banner2)](https://discord.gg/nghSYYTJYj)
 
+## Plugin API
+
+Write your own plugin with [docs/PLUGINS.md](docs/PLUGINS.md).
+
 ## Credits
 
 [Pear Desktop](https://github.com/pear-devs/pear-desktop) was an inspiration for Tsukine.

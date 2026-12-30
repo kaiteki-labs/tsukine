@@ -84,6 +84,14 @@ fn number(action: &str, name: &str, max: f64) -> Option<f64> {
 }
 
 pub fn script(action: &str, service: &str) -> Option<&'static str> {
+    if service == "deezer" {
+        return match action {
+            "play" => Some("window.tskControl?.('play')"),
+            "next" => Some("window.tskControl?.('next')"),
+            "prev" => Some("window.tskControl?.('prev')"),
+            _ => None,
+        };
+    }
     if service == "spotify" {
         return match action {
             "play" => Some("document.querySelector('[data-testid=control-button-playpause]')?.click()"),
@@ -108,6 +116,10 @@ pub fn script(action: &str, service: &str) -> Option<&'static str> {
 #[tauri::command]
 pub fn control(app: AppHandle, action: String) -> Result<(), String> {
     let web = engine::player(&app).ok_or("Player not open")?;
+    if web.label() == "deezer" {
+        let action = serde_json::to_string(&action).map_err(|e| e.to_string())?;
+        return web.eval(format!("window.tskControl?.({action})")).map_err(|e| e.to_string());
+    }
     let code = if let Some(at) = number(&action, "seek:", 1e6) {
         format!("{{const v=document.querySelector('video'); if(v) v.currentTime={at}}}")
     } else if let Some(level) = number(&action, "volume:", 100.0) {

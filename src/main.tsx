@@ -9,6 +9,7 @@ import Lyrics from "./Lyrics";
 import Mini from "./Mini";
 import "../src-tauri/src/cursor.js";
 import Settings from "./Settings";
+import { useExternalPlugins } from "./external";
 import { usePrompt } from "./Prompts";
 import { applyTheme, Btn, useNowPlaying, useUpdate } from "./shared";
 import "./style.css";
@@ -66,6 +67,7 @@ function App() {
   const fail = (e: unknown) => setError(String(e));
   const win = getCurrentWindow();
   const prompt = usePrompt();
+  useExternalPlugins();
   const asking = prompt !== null; // the players draw above this page, so they hide meanwhile
 
   useEffect(() => { invoke("show_player", { visible: !loading && page === "music" && !mini && !asking, provider: service }).then(() => setError(""), fail); }, [loading, page, mini, service, asking]);
@@ -84,7 +86,7 @@ function App() {
       const id = e.payload;
       if (id === "music" || id === "lyrics" || id === "settings") setPage(id);
       if (id === "plugins") setPage("settings");
-      if (id === "ytmusic" || id === "spotify") pick(id);
+      if (id === "ytmusic" || id === "spotify" || id === "deezer") pick(id);
       if (id === "mini") toggleMini(true);
       if (id === "pin") win.isAlwaysOnTop().then(on => win.setAlwaysOnTop(!on).then(() => setPinned(!on), fail));
     });
@@ -112,7 +114,7 @@ function App() {
         {update && <button className="primary" disabled={progress !== null} title={`Install ${update} and restart`}
           onClick={() => { setProgress(0); setError(""); invoke("install_update").then(() => setProgress(null), e => { setProgress(null); fail(e); }); }}>
           {progress !== null ? `${progress}%` : error.startsWith("Update") ? "Retry update" : `Update ${update}`}</button>}
-        <div className="seg">{[["ytmusic", "YT Music"], ["spotify", "Spotify"]].map(([id, label]) =>
+        <div className="seg">{[["ytmusic", "YT Music"], ["spotify", "Spotify"], ["deezer", "Deezer"]].map(([id, label]) =>
           <button key={id} className={service === id ? "active" : ""} aria-pressed={service === id} onClick={() => pick(id)}>{label}</button>)}
         </div>
         <div className="seg">{tab("music", "Music")}{tab("lyrics", "Lyrics")}{tab("settings", "Settings")}</div>

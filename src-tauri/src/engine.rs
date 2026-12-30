@@ -59,6 +59,7 @@ fn create(app: &AppHandle, data: &Path, index: usize) -> Result<(), String> {
     let mut builder = WebviewBuilder::new(name, WebviewUrl::External(url))
         .data_directory(data.join("profiles").join(name))
         .initialization_script(include_str!("frame.js"))
+        .initialization_script(crate::cursor::script(data))
         .on_page_load(|web, page| {
             // The launch script holds the plugins from startup; bring a new page up to date.
             if page.event() == PageLoadEvent::Finished {
@@ -143,6 +144,9 @@ pub fn apply_plugins(app: &AppHandle) {
     let _ = app.emit_to("main", "plugins-changed", ());
     let Ok(data) = crate::data_dir(app) else { return };
     let enabled = enabled_plugins(&data);
+    for web in all(app) {
+        let _ = web.eval(&format!("window.tskCursor?.({})", crate::cursor::enabled(&data)));
+    }
     if let (Some(web), Ok(list)) = (app.get_webview("ytmusic"), serde_json::to_string(&enabled)) {
         let _ = web.eval(&format!("window.tskSet?.({list}); window.tskEq?.({})", crate::equalizer::page_value(&data)));
     }

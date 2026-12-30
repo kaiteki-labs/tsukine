@@ -7,7 +7,7 @@ import logo from "./assets/logo.png";
 import icon from "./assets/icon.png";
 import Lyrics from "./Lyrics";
 import Mini from "./Mini";
-import Pet from "./Pet";
+import "../src-tauri/src/cursor.js";
 import Settings from "./Settings";
 import { usePrompt } from "./Prompts";
 import { applyTheme, Btn, useNowPlaying, useUpdate } from "./shared";
@@ -91,7 +91,6 @@ function App() {
     return () => { off.then(stop => stop()); };
   }, []);
   useEffect(() => {
-    if (localStorage.getItem("pet")) invoke("set_pet", { on: true }).catch(fail);
     invoke<string[]>("safe_mode").then(off => off.length && setPage("settings"), fail);
   }, []);
   if (loading) return <Splash onDone={() => setLoading(false)} />;
@@ -131,6 +130,5 @@ function App() {
   );
 }
 applyTheme();
-const pet = getCurrentWindow().label === "pet";
-if (pet && !/Mac/.test(navigator.userAgent)) document.documentElement.classList.add("clear");
-createRoot(document.getElementById("root")!).render(pet ? <Pet /> : <App />);
+invoke<boolean>("get_cursor").then(on => (window as any).tskCursor(on), () => {});
+createRoot(document.getElementById("root")!).render(<App />);

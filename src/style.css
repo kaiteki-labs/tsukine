@@ -149,11 +149,5 @@ main{display:flex;flex-direction:column}main>.settings,main>.lyrics,main>.empty{
 .lyrics aside .roman{display:flex;margin:10px auto 0;border:1px solid var(--line)}
 .lyrics aside .roman.active{border-color:var(--accent);color:var(--accent)}
 
-/* Desktop pet */
-html.clear, html.clear body, html.clear #root { background: transparent !important; }
 .prompt{height:100%;display:grid;place-items:center}
 .prompt>div{box-sizing:border-box;width:min(480px,90%);max-height:90%;overflow:auto;padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
-.petimg{width:100vw;height:100vh;object-fit:contain;cursor:pointer;transform:scale(.92)}
-.petimg.playing{animation:bob .6s ease-in-out infinite alternate}
-@keyframes bob{from{transform:scale(.92) translateY(3px)}to{transform:scale(.92) translateY(-3px)}}
-@media (prefers-reduced-motion:reduce){.petimg.playing{animation:none}}

@@ -154,6 +154,15 @@ function ThemeEditor({ theme, onCustom }: { theme?: string; onCustom: () => void
     setPalette(next);
     onCustom();
   };
+  const surprise = () => {
+    const hue = Math.random() * 360;
+    const color = (s: number, l: number, turn = 0) => {
+      const h = (hue + turn) % 360, a = s * Math.min(l, 100 - l) / 10000;
+      const part = (n: number) => { const k = (n + h / 30) % 12; return Math.round(255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); };
+      return `#${part(0)}${part(8)}${part(4)}`;
+    };
+    save({ bg: color(30, 8), surface: color(28, 12), raised: color(26, 17), line: color(22, 26), text: color(30, 93), muted: color(15, 66), accent: color(80, 70, 40) });
+  };
   const share = () => {
     const text = JSON.stringify(palette);
     setCode(text);
@@ -171,32 +180,18 @@ function ThemeEditor({ theme, onCustom }: { theme?: string; onCustom: () => void
       <label className="row" key={c}><span>{colorNames[c]}</span><input type="color" value={palette[c]} onChange={e => save({ ...palette, [c]: e.target.value })} /></label>)}
     </div>
     <textarea rows={3} spellCheck={false} aria-label="Theme code" placeholder="Paste a theme code here, then press Import" value={code} onChange={e => setCode(e.target.value)} />
-    <p><button onClick={share}>Export</button> <button onClick={load}>Import</button> <span role="status">{status}</span></p>
+    <p><button onClick={share}>Export</button> <button onClick={load}>Import</button> <button onClick={surprise}>Random theme</button> <span role="status">{status}</span></p>
   </>;
 }
 
-function PetSettings() {
-  const [on, setOn] = useState(() => !!localStorage.getItem("pet"));
-  const [status, setStatus] = useState("");
-  const toggle = (next: boolean) => invoke("set_pet", { on: next }).then(() => {
-    setOn(next);
-    if (next) localStorage.setItem("pet", "1"); else localStorage.removeItem("pet");
-  }, e => setStatus(String(e)));
-  const skin = (file?: File) => {
-    if (!file) return;
-    if (file.size > 1_000_000) return setStatus("Pick an image under 1 MB.");
-    const reader = new FileReader();
-    reader.onload = () => {
-      try { localStorage.setItem("petSkin", reader.result as string); setStatus("Skin saved."); }
-      catch { setStatus("There isn’t room to save that image."); }
-    };
-    reader.readAsDataURL(file);
-  };
+function Cursor() {
+  const [on, setOn] = useState(true);
+  useEffect(() => { invoke<boolean>("get_cursor").then(setOn, () => {}); }, []);
+  const toggle = (next: boolean) => invoke("set_cursor", { on: next }).then(() => { setOn(next); (window as any).tskCursor(next); });
   return <>
-    <h2>Desktop pet</h2>
-    <label className="row"><span>Show the pet<small>Click to play or pause, drag to move, right-click to open Tsukine</small></span><input type="checkbox" checked={on} onChange={e => toggle(e.target.checked)} /></label>
-    <label className="field">Custom skin (image or GIF)<input type="file" accept="image/*" onChange={e => skin(e.target.files?.[0])} /></label>
-    <p><button onClick={() => { localStorage.removeItem("petSkin"); setStatus("Using the Tsukine mascot."); }}>Use the mascot</button> <span role="status">{status}</span></p>
+    <h2>Cursor</h2>
+    <label className="row"><span>Tsukine cursor<small>Only inside Tsukine. Your system cursor is never changed.</small></span>
+      <input type="checkbox" checked={on} onChange={e => toggle(e.target.checked)} /></label>
   </>;
 }
 
@@ -212,7 +207,7 @@ function Appearance() {
       </button>)}
     </div>
     <ThemeEditor theme={theme} onCustom={() => setTheme("custom")} />
-    <PetSettings />
+    <Cursor />
     <CustomCss />
   </>;
 }

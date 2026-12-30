@@ -9,8 +9,8 @@ mod shortcuts;
 mod equalizer;
 mod romaji;
 mod menu;
-mod pet;
 mod safe;
+mod cursor;
 
 use presence::{Presence, Settings};
 use std::{fs, path::PathBuf};
@@ -147,10 +147,8 @@ fn main() {
             shortcuts::register(app.handle(), &shortcuts::get_shortcuts(app.handle().clone()));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![show_player, navigate, get_discord, set_discord, discord_status, update::check_update, update::install_update, shortcuts::get_shortcuts, shortcuts::set_shortcuts, history::history, history::clear_history, history::play_again, set_frame, menu::open_menu, plugin_list, mini::set_mini, mini::control, now_playing, get_plugins, menu::toggle, equalizer::get_equalizer, equalizer::set_equalizer, romaji::romanize, get_css, set_css, restart, pet::set_pet, pet::show_main, safe::safe_mode, safe::end_safe_mode])
-        // The pet is an ordinary window; everything below is about the main one.
+        .invoke_handler(tauri::generate_handler![show_player, navigate, get_discord, set_discord, discord_status, update::check_update, update::install_update, shortcuts::get_shortcuts, shortcuts::set_shortcuts, history::history, history::clear_history, history::play_again, set_frame, menu::open_menu, plugin_list, mini::set_mini, mini::control, now_playing, get_plugins, menu::toggle, equalizer::get_equalizer, equalizer::set_equalizer, romaji::romanize, get_css, set_css, restart, cursor::get_cursor, cursor::set_cursor, safe::safe_mode, safe::end_safe_mode])
         .on_window_event(|window, event| match event {
-            _ if window.label() != "main" => {}
             WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
                 engine::layout(window.app_handle());
                 if window.is_minimized().unwrap_or(false) { engine::set_awake(window.app_handle(), false); }

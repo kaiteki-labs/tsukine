@@ -2,6 +2,15 @@
 
 What changed in each version. The section for a version becomes the text of its GitHub release.
 
+## 0.15.0
+
+### Added
+- The Tsukine cursor inside the app. Turn it off in Settings → Appearance.
+- A random theme button.
+
+### Removed
+- The desktop pet.
+
 ## 0.14.0
 
 ### Added

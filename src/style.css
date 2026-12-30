@@ -151,3 +151,7 @@ main{display:flex;flex-direction:column}main>.settings,main>.lyrics,main>.empty{
 
 .prompt{height:100%;display:grid;place-items:center}
 .prompt>div{box-sizing:border-box;width:min(480px,90%);max-height:90%;overflow:auto;padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+[data-theme=contrast]{--bg:#000000;--surface:#000000;--raised:#1c1c1c;--line:#ffffff;--text:#ffffff;--muted:#e6e6e6;--accent:#ffe14d;color-scheme:dark}
+html.large main{zoom:1.15}
+/* Short rather than none: the splash screen waits for its animation to end. */
+html.still *,html.still *::before,html.still *::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}

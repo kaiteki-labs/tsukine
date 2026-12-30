@@ -2,6 +2,14 @@
 
 What changed in each version. The section for a version becomes the text of its GitHub release.
 
+## 0.16.0
+
+### Added
+- Stop after a number of songs, and a list of artists never to play.
+- High contrast theme, larger text, reduced motion, and a day and night theme.
+- A privacy page listing each service and what it receives.
+- A clear screen when you are offline.
+
 ## 0.15.0
 
 ### Added

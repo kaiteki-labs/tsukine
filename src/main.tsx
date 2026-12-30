@@ -10,6 +10,7 @@ import Mini from "./Mini";
 import "../src-tauri/src/cursor.js";
 import Settings from "./Settings";
 import { useExternalPlugins } from "./external";
+import { useComfort, useSongRules } from "./extras";
 import { usePrompt } from "./Prompts";
 import { applyTheme, Btn, useNowPlaying, useUpdate } from "./shared";
 import "./style.css";
@@ -68,9 +69,18 @@ function App() {
   const win = getCurrentWindow();
   const prompt = usePrompt();
   useExternalPlugins();
+  useSongRules();
+  useComfort();
+  const [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    addEventListener("online", update);
+    addEventListener("offline", update);
+    return () => { removeEventListener("online", update); removeEventListener("offline", update); };
+  }, []);
   const asking = prompt !== null; // the players draw above this page, so they hide meanwhile
 
-  useEffect(() => { invoke("show_player", { visible: !loading && page === "music" && !mini && !asking, provider: service }).then(() => setError(""), fail); }, [loading, page, mini, service, asking]);
+  useEffect(() => { invoke("show_player", { visible: !loading && page === "music" && !mini && !asking && online, provider: service }).then(() => setError(""), fail); }, [loading, page, mini, service, asking, online]);
   const toggleMini = (on: boolean) => invoke("set_mini", { mini: on }).then(() => { setMini(on); setPinned(false); }, fail);
   useEffect(() => {
     const off = listen<boolean>("awake", e => document.documentElement.toggleAttribute("data-idle", !e.payload));
@@ -126,7 +136,8 @@ function App() {
       </nav>
       <main>
         {error && <p role="alert">{error}</p>}
-        {prompt ?? (page === "lyrics" ? <Lyrics /> : page === "settings" && <Settings />)}
+        {prompt ?? (page === "lyrics" ? <Lyrics /> : page === "settings" ? <Settings /> : !online &&
+          <div className="prompt"><div><h2>You’re offline</h2><p>Your player comes back with the connection. If it then shows an error, press Reload.</p></div></div>)}
       </main>
     </div>
   );

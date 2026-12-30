@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import logo from "./assets/logo.png";
+import { Comfort, Privacy, SongRules } from "./extras";
 import { ExternalPlugins } from "./external";
 import { applyTheme, COLORS, Palette, readPalette, useNowPlaying } from "./shared";
 
@@ -138,7 +139,7 @@ function Scrobbling() {
   </section>;
 }
 
-const themes = ["sakura", "midnight", "oled", "graphite", "light"];
+const themes = ["sakura", "midnight", "oled", "graphite", "light", "contrast"];
 const colorNames: Palette = { bg: "Background", surface: "Panels", raised: "Buttons and cards", line: "Borders", text: "Text", muted: "Secondary text", accent: "Accent" };
 const shownColors = () => {
   const style = getComputedStyle(document.documentElement);
@@ -210,6 +211,7 @@ function Appearance() {
     </div>
     <ThemeEditor theme={theme} onCustom={() => setTheme("custom")} />
     <Cursor />
+    <Comfort />
     <CustomCss />
   </>;
 }
@@ -312,7 +314,7 @@ const About = () => {
   </div>;
 };
 
-const pages = { Plugins, Appearance, Equalizer, Connections: () => <><h1>Connections</h1><Discord /><Scrobbling /></>, Shortcuts, History, About };
+const pages = { Plugins, Appearance, Equalizer, Playback: SongRules, Connections: () => <><h1>Connections</h1><Discord /><Scrobbling /></>, Shortcuts, History, Privacy, About };
 
 export default function Settings() {
   const [page, setPage] = useState<keyof typeof pages>("Plugins");

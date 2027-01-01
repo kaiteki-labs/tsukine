@@ -1,1 +1,0 @@
-powershell.exe .\src-tauri\target\release\tsukine.exe

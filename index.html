@@ -1,2 +1,34 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tsukine</title></head>
-<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tsukine</title>
+<meta name="claude:search" content="A dark music player with a sidebar, a liquid glass title bar and a grid of albums. Search YouTube Music or add your own audio files, like songs, and see a listening recap.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap">
+<link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+<div class="app">
+<nav id="nav"><i id="pill"></i><button class="on" data-v="home">Home</button><button data-v="playlist">Playlist</button><button data-v="recap">Recap</button><button data-v="settings">Settings</button><button data-v="Menu 2">Menu 2</button><button data-v="Menu 3">Menu 3</button></nav>
+<main>
+<div class="blob"></div><div class="blob"></div><div class="blob"></div>
+<div id="stage"><div id="scroll">
+<header id="now"><span id="mini" class="art"></span><div id="meta"><b id="title">Pick a song</b><small id="artist">Search for a song to start</small></div><button id="like" aria-label="Like">♡</button></header>
+<section id="view"></section>
+</div></div>
+<footer>
+<div class="ctrls"><button id="shuf" aria-label="Shuffle">⇄</button><button id="prev" aria-label="Previous"></button><button id="play" aria-label="Play or pause"></button><button id="next" aria-label="Next"></button><button id="rep" aria-label="Repeat one">↻</button></div>
+<div class="mid"><canvas id="viz"></canvas><div class="seek"><span id="cur">0:00</span><input type="range" id="seek" max="1000" value="0" aria-label="Position"><span id="end">0:00</span></div></div>
+<div class="side"><button id="mute" class="bt">Mute</button><input type="range" id="vol" value="60" aria-label="Volume"><button id="add">Add music</button><input type="file" id="file" accept="audio/*" multiple hidden></div>
+</footer>
+</main>
+</div>
+<script src="/app.js"></script>
+<script src="/ytm.js"></script>
+<script src="/extras.js"></script>
+<script src="/cursor.js"></script>
+<script src="/settings.js"></script>
+<script src="/import.js"></script>
+</body>
+</html>

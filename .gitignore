@@ -1,11 +1,6 @@
 node_modules/
+target/
 dist/
-src-tauri/target/
-src-tauri/gen/
-TsukineData/
-profiles/
+release/
+index.json
 *.log
-*.key
-*.key.pub
-latest.json
-notes.md

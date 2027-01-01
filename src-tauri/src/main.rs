@@ -1,196 +1,143 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-mod engine;
-mod history;
-mod update;
-mod mini;
-mod notify;
-mod presence;
-mod shortcuts;
-mod equalizer;
-mod romaji;
-mod menu;
-mod safe;
-mod debug;
-mod cursor;
+#[path = "../../indexer/src/main.rs"]
+mod indexer;
 
-use presence::{Presence, Settings};
-use std::{fs, path::PathBuf};
-use tauri_plugin_window_state::{AppHandleExt, StateFlags};
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use tauri::{AppHandle, Manager, State, WindowEvent};
+use discord_rich_presence::{activity::{Activity, ActivityType}, DiscordIpc, DiscordIpcClient};
+use serde_json::Value;
+use sha1::{Digest, Sha1};
+use std::sync::{atomic::{AtomicU64, Ordering}, mpsc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use tauri_plugin_notification::NotificationExt;
 
-/// Portable mode: a file named `portable` next to the exe keeps all data beside it.
-fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent().filter(|d| d.join("portable").exists()) {
-            return Ok(dir.join("TsukineData"));
+// Every window must use the same arguments, or WebView2 refuses to open a second one.
+const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
+
+// Opens Google's sign-in page, waits for the YouTube session, then asks the page to import.
+fn sign_in(app: AppHandle) {
+    std::thread::spawn(move || {
+        if app.get_webview_window("login").is_some() { return; }
+        let Ok(start) = "https://accounts.google.com/ServiceLogin?continue=https://music.youtube.com".parse() else { return };
+        let Ok(youtube) = "https://music.youtube.com".parse::<tauri::Url>() else { return };
+        let Ok(window) = WebviewWindowBuilder::new(&app, "login", WebviewUrl::External(start))
+            .title("Sign in to YouTube")
+            .inner_size(520.0, 720.0)
+            .additional_browser_args(BROWSER_ARGS)
+            .build() else { return };
+        for _ in 0..600 {
+            std::thread::sleep(Duration::from_secs(1));
+            if app.get_webview_window("login").is_none() { return; }
+            let Ok(cookies) = window.cookies_for_url(youtube.clone()) else { continue };
+            let Some(id) = cookies.iter().find(|c| c.name() == "SAPISID" || c.name() == "__Secure-3PAPISID") else { continue };
+            let time = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+            let hash: String = Sha1::digest(format!("{time} {} https://music.youtube.com", id.value()))
+                .iter().map(|b| format!("{b:02x}")).collect();
+            let cookie = cookies.iter().map(|c| format!("{}={}", c.name(), c.value())).collect::<Vec<_>>().join("; ");
+            *indexer::import::ACCOUNT.lock().unwrap() = Some((cookie, format!("SAPISIDHASH {time}_{hash}")));
+            let _ = window.close();
+            if let Some(main) = app.get_webview_window("main") { let _ = main.eval("tsukineLiked()"); }
+            return;
         }
+    });
+}
+
+// Discord runs on its own thread, so a slow or closed Discord never stalls the window.
+fn discord() -> mpsc::Sender<Option<(String, String)>> {
+    let (send, receive) = mpsc::channel::<Option<(String, String)>>();
+    std::thread::spawn(move || {
+        let mut client: Option<DiscordIpcClient> = None;
+        for song in receive {
+            let Some((title, artist)) = song else {
+                if let Some(mut c) = client.take() { let _ = c.clear_activity(); let _ = c.close(); }
+                continue;
+            };
+            if client.is_none() {
+                let mut c = DiscordIpcClient::new("1585420044857376810");
+                if c.connect().is_err() { continue; }
+                client = Some(c);
+            }
+            let activity = Activity::new().activity_type(ActivityType::Listening).details(title.as_str()).state(artist.as_str());
+            if client.as_mut().is_some_and(|c| c.set_activity(activity).is_err()) { client = None; }
+        }
+    });
+    send
+}
+
+// Tray items and shortcuts are named after what they run in the page.
+fn act(app: &AppHandle, action: &str) {
+    let Some(w) = app.get_webview_window("main") else { return };
+    match action {
+        "quit" => app.exit(0),
+        "mini" => {
+            let on = !w.is_always_on_top().unwrap_or(false);
+            let (min, size) = if on { ((480.0, 190.0), (480.0, 190.0)) } else { ((720.0, 500.0), (1280.0, 800.0)) };
+            let _ = w.unmaximize();
+            let _ = w.set_min_size(Some(LogicalSize::new(min.0, min.1)));
+            let _ = w.set_size(LogicalSize::new(size.0, size.1));
+            let _ = w.set_always_on_top(on);
+            let _ = w.eval(&format!("document.body.classList.toggle('mini', {on})"));
+            let _ = w.set_focus();
+        }
+        js => { let _ = w.eval(js); }
     }
-    app.path().app_local_data_dir().map_err(|e| e.to_string())
-}
-
-// Async on purpose: creating a webview in a sync command can deadlock on Windows.
-#[tauri::command]
-async fn show_player(app: AppHandle, visible: bool, provider: String) -> Result<(), String> {
-    // The saved window position is only restored after setup, so check it once the interface is up.
-    static PLACED: AtomicBool = AtomicBool::new(false);
-    if !PLACED.swap(true, Ordering::SeqCst) {
-        if let Some(window) = app.get_window("main") { mini::keep_on_screen(&window); }
-    }
-    engine::show(&app, visible, &data_dir(&app)?, &provider)
-}
-
-#[tauri::command]
-fn set_layout(app: AppHandle, left: u32, bottom: u32) {
-    engine::set_insets(&app, left, bottom);
-}
-
-#[tauri::command]
-async fn navigate(app: AppHandle, action: String) -> Result<(), String> {
-    let web = engine::current(&app).ok_or("Player not open")?;
-    let service = web.label();
-    let script = match action.as_str() {
-        "home" => "location.href = '/'",
-        "explore" => match service { "spotify" => "location.href = '/search'", "deezer" => "location.href = '/channels/explore'", _ => "location.href = '/explore'" },
-        "library" => match service { "spotify" => "location.href = '/collection/tracks'", "deezer" => "location.href = '/profile/me/loved'", _ => "location.href = '/library'" },
-        "back" => "history.back()",
-        "forward" => "history.forward()",
-        "reload" => "location.reload()",
-        _ => return Err("Unknown action".into()),
-    };
-    web.eval(script).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-fn get_discord(app: AppHandle) -> Settings {
-    data_dir(&app)
-        .ok()
-        .and_then(|d| fs::read_to_string(d.join("config/discord.json")).ok())
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default()
-}
-
-#[tauri::command]
-fn set_discord(app: AppHandle, presence: State<'_, Presence>, settings: Settings) -> Result<(), String> {
-    let config = data_dir(&app)?.join("config");
-    fs::create_dir_all(&config).map_err(|e| e.to_string())?;
-    let json = serde_json::to_string(&settings).map_err(|e| e.to_string())?;
-    fs::write(config.join("discord.json"), json).map_err(|e| e.to_string())?;
-    presence.configure(settings);
-    Ok(())
-}
-
-#[tauri::command]
-fn get_plugins(app: AppHandle) -> Result<Vec<String>, String> {
-    Ok(engine::enabled_plugins(&data_dir(&app)?))
-}
-
-#[tauri::command]
-fn restart(app: AppHandle) {
-    app.request_restart();
-}
-
-#[tauri::command]
-fn discord_status(presence: State<'_, Presence>) -> String {
-    presence.status()
-}
-
-#[tauri::command]
-fn get_css(app: AppHandle) -> Result<String, String> {
-    Ok(fs::read_to_string(data_dir(&app)?.join("config/custom.css")).unwrap_or_default())
-}
-
-#[tauri::command]
-fn set_css(app: AppHandle, css: String) -> Result<(), String> {
-    let config = data_dir(&app)?.join("config");
-    fs::create_dir_all(&config).map_err(|e| e.to_string())?;
-    fs::write(config.join("custom.css"), css).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-fn now_playing(presence: State<'_, Presence>) -> Option<presence::Track> {
-    presence.now_playing()
-}
-
-#[tauri::command]
-fn plugin_list() -> Vec<(&'static str, &'static str)> {
-    menu::PLUGINS.to_vec()
-}
-
-#[tauri::command]
-fn set_frame(app: AppHandle, bg: String, line: String) -> Result<(), String> {
-    let hex = |c: &str| c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|x| x.is_ascii_hexdigit());
-    if !hex(&bg) || !hex(&line) {
-        return Err("Invalid colour".into());
-    }
-    for web in engine::all(&app) {
-        web.eval(&format!("window.tskFrame?.('{bg}', '{line}')")).map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
-// VISIBLE is left out on purpose: quitting from the tray must not start hidden next time.
-fn window_flags() -> StateFlags {
-    StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED | StateFlags::FULLSCREEN
 }
 
 fn main() {
     tauri::Builder::default()
-        .manage(Presence::start())
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .manage(mini::Before::default())
-        // Must stay first: a second launch just brings back the running window.
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| menu::show_window(app)))
-        .plugin(tauri_plugin_window_state::Builder::new()
-            .with_state_flags(window_flags())
-            .build())
-        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .on_menu_event(menu::handle)
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
-            safe::start(app.handle());
-            let settings = get_discord(app.handle().clone());
-            app.state::<Presence>().configure(settings);
-            menu::tray(app.handle())?;
-            // Left over from the old extension-based ad blocker.
-            if let Ok(data) = data_dir(app.handle()) { let _ = fs::remove_dir_all(data.join("extensions")); }
-            notify::register(app.handle());
-            shortcuts::register(app.handle(), &shortcuts::get_shortcuts(app.handle().clone()));
-            Ok(())
-        })
-        .invoke_handler(tauri::generate_handler![show_player, navigate, get_discord, set_discord, discord_status, update::check_update, update::install_update, shortcuts::get_shortcuts, shortcuts::set_shortcuts, history::history, history::clear_history, history::play_again, set_frame, menu::open_menu, plugin_list, mini::set_mini, mini::control, now_playing, get_plugins, menu::toggle, equalizer::get_equalizer, equalizer::set_equalizer, romaji::romanize, get_css, set_css, restart, set_layout, cursor::get_cursor, cursor::set_cursor, debug::get_debug, debug::set_debug, debug::open_debug_folder, debug::add_debug_script, debug::remove_debug_script, safe::safe_mode, safe::end_safe_mode])
-        .on_window_event(|window, event| match event {
-            WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
-                engine::layout(window.app_handle());
-                if window.is_minimized().unwrap_or(false) { engine::set_awake(window.app_handle(), false); }
+            let data = app.path().app_data_dir()?; // index.json is kept here
+            std::fs::create_dir_all(&data)?;
+            std::env::set_current_dir(&data)?;
+            // Fails if Tsukine is already running.
+            let server = tiny_http::Server::http("127.0.0.1:4175").map_err(|e| e.to_string())?;
+            std::thread::spawn(move || indexer::serve(server));
+
+            let talk = discord();
+            let last = Mutex::new(String::new());
+            let asked = AtomicU64::new(0);
+            WebviewWindowBuilder::new(app, "main", WebviewUrl::External("http://localhost:4175".parse()?))
+                .title("Tsukine")
+                .inner_size(1280.0, 800.0)
+                .min_inner_size(720.0, 500.0)
+                .additional_browser_args(BROWSER_ARGS)
+                // The page reports what is playing as JSON in its title.
+                .on_document_title_changed(move |window, title| {
+                    let Ok(s) = serde_json::from_str::<Value>(&title) else { return };
+                    let song = (s["t"].as_str().unwrap_or("").to_string(), s["a"].as_str().unwrap_or("").to_string());
+                    let playing = s["playing"] == true && !song.0.is_empty();
+                    let _ = window.set_title(&if playing { format!("{} · {}", song.0, song.1) } else { "Tsukine".to_string() });
+                    let _ = talk.send((playing && s["discord"] == true).then(|| song.clone()));
+                    let liked = s["liked"].as_u64().unwrap_or(0);
+                    if liked != 0 && liked != asked.swap(liked, Ordering::Relaxed) { sign_in(window.app_handle().clone()); }
+                    let mut last = last.lock().unwrap();
+                    if playing && *last != song.0 {
+                        *last = song.0.clone();
+                        if s["notify"] == true && !window.is_focused().unwrap_or(true) {
+                            let _ = window.app_handle().notification().builder().title(&song.0).body(&song.1).show();
+                        }
+                    }
+                })
+                .build()?;
+
+            let menu = Menu::new(app)?;
+            for (id, name) in [("toggle()", "Play / pause"), ("skip(1)", "Next"), ("skip(-1)", "Previous"), ("mini", "Mini player"), ("quit", "Quit")] {
+                menu.append(&MenuItem::with_id(app, id, name, true, None::<&str>)?)?;
             }
-            // Focus hops between the title bar and the site, so act on the last value once it settles.
-            WindowEvent::Focused(focused) => {
-                static LATEST: AtomicU32 = AtomicU32::new(0);
-                let (app, focused) = (window.app_handle().clone(), *focused);
-                let turn = LATEST.fetch_add(1, Ordering::SeqCst) + 1;
-                std::thread::spawn(move || {
-                    std::thread::sleep(std::time::Duration::from_millis(300));
-                    if LATEST.load(Ordering::SeqCst) == turn { engine::set_awake(&app, focused); }
+            let mut tray = TrayIconBuilder::new().menu(&menu).tooltip("Tsukine").on_menu_event(|app, e| act(app, e.id().as_ref()));
+            if let Some(icon) = app.default_window_icon() { tray = tray.icon(icon.clone()); }
+            tray.build(app)?;
+
+            for (keys, action) in [("ctrl+alt+space", "toggle()"), ("ctrl+alt+right", "skip(1)"), ("ctrl+alt+left", "skip(-1)"), ("ctrl+alt+m", "mini")] {
+                // A shortcut another program already holds is skipped.
+                let _ = app.global_shortcut().on_shortcut(keys, move |app, _, event| {
+                    if event.state() == ShortcutState::Pressed { act(app, action) }
                 });
             }
-            // Closing keeps the music going; Quit is in the tray menu.
-            WindowEvent::CloseRequested { api, .. } => {
-                api.prevent_close();
-                // Saved now too, in case the PC shuts down while Tsukine sits in the tray.
-                if !mini::is_mini(window.app_handle()) { let _ = window.app_handle().save_window_state(window_flags()); }
-                engine::set_awake(window.app_handle(), false);
-                engine::set_in_tray(window.app_handle(), true);
-                let _ = window.hide();
-            }
-            _ => {}
+            Ok(())
         })
-        .build(tauri::generate_context!())
-        .expect("failed to start Tsukine")
-        .run(|app, event| {
-            if let tauri::RunEvent::Exit = event { safe::clean_exit(app); }
-            // A click on the Dock icon brings the window back.
-            #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Reopen { .. } = event { menu::show_window(app); }
-        });
+        .run(tauri::generate_context!())
+        .expect("Tsukine could not start");
 }

@@ -1,34 +1,21 @@
 [package]
-name = "tsukine"
-version = "0.18.0"
-edition = "2021"
-
+name="tsukine"
+version="1.0.0"
+edition="2021"
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
-
+tauri-build= { version = "2", features = [] }
 [dependencies]
-tauri = { version = "2", features = ["unstable", "tray-icon"] } # multiwebview
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-discord-rich-presence = "1"
-tauri-plugin-autostart = "2"
-tauri-plugin-global-shortcut = "2"
-tauri-plugin-single-instance = "2"
-tauri-plugin-window-state = "2"
-open = "5"
-notify-rust = "4"
-tauri-plugin-updater = "2"
-kakasi = "0.1"
-
-# The alpha debug API.
-[target.'cfg(windows)'.dependencies]
-mlua = { version = "0.11", features = ["luau"] }
-webview2-com = "0.39"
-windows = "0.62"
-
+tauri= {version="2",features= ["tray-icon"] }
+tauri-plugin-global-shortcut="2"
+tauri-plugin-notification="2"
+discord-rich-presence="1"
+sha1="0.10"
+reqwest= {version="0.13",features= ["blocking", "json"] }
+tiny_http="0.12"
+serde_json="1"
+urlencoding="2"
 [profile.release]
-strip = true
-lto = true
-codegen-units = 1
-opt-level = "s"
-panic = "abort"
+opt-level="s"
+lto=true
+strip=true
+codegen-units=1

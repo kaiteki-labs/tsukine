@@ -1,24 +1,9 @@
 {
   "name": "tsukine",
+  "productName": "Tsukine",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "tauri": "tauri",
-    "setup-updater": "node scripts/setup-updater.mjs",
-    "release": "node scripts/release.mjs"
-  },
-  "dependencies": {
-    "@fontsource-variable/dm-sans": "^6.0.2",
-    "@fontsource-variable/manrope": "^6.0.0",
-    "@tauri-apps/api": "^2",
-    "react": "^18",
-    "react-dom": "^18"
-  },
-  "devDependencies": {
-    "@tauri-apps/cli": "^2",
-    "typescript": "^5",
-    "vite": "^6.4.6"
-  }
+  "scripts": { "dev": "vite", "build": "npx --yes @tauri-apps/cli@2 build" },
+  "devDependencies": { "vite": "^6.0.0" }
 }

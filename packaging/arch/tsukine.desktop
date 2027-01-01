@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Tsukine
-Comment=YouTube Music and Spotify
-Exec=tsukine
-Icon=tsukine
-Categories=AudioVideo;Audio;Player;
-Terminal=false

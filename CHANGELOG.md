@@ -2,6 +2,13 @@
 
 What changed in each version. The section for a version becomes the text of its GitHub release.
 
+## 1.1.0
+- Tsukine now updates itself in one click.
+- Release notes appear after each update.
+- New plugins: stop autoplay, remember volume per song, album colours.
+- Builds for Windows, macOS and Linux.
+- YouTube Music style playlist pages.
+
 ## 0.18.0
 
 ### Added

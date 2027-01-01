@@ -1,6 +1,6 @@
 // Settings carried over from earlier Tsukine versions.
 (() => {
-  const P = { theme: '', colors: null, daynight: false, large: false, cursor: true, petals: false, glow: false, css: '', stop: 0, blocked: '', expvol: false, fade: false, notify: false, discord: false };
+  const P = { theme: '', colors: null, daynight: false, large: false, cursor: true, petals: false, glow: false, css: '', stop: 0, blocked: '', expvol: false, fade: false, notify: false, discord: false, noauto: false, remember: false, tint: false };
   try { Object.assign(P, JSON.parse(localStorage.getItem('tsukine-settings'))); } catch {}
   const KEYS = ['bg', 'surface', 'raised', 'text', 'accent'];
   const THEMES = {
@@ -21,12 +21,33 @@
     ['large', 'petals', 'glow'].forEach(k => body.classList.toggle(k, P[k]));
     body.classList.toggle('light', name === 'light');
     userCss.textContent = P.css;
+    window.noAutoplay = P.noauto;
+    if (!P.tint) $('main').style.background = '';
     window.tskCursor?.(P.cursor);
     expVolume = P.expvol;
     yt.volume(+$('#vol').value);
   }
   const save = () => { try { localStorage.setItem('tsukine-settings', JSON.stringify(P)); } catch {} apply(); };
 
+  let volumes = {};
+  try { volumes = JSON.parse(localStorage.getItem('tsukine-volumes')) || {}; } catch {}
+  $('#vol').addEventListener('input', () => {
+    const s = tracks[cur];
+    if (!P.remember || !s) return;
+    volumes[s.id || s.t] = $('#vol').value;
+    try { localStorage.setItem('tsukine-volumes', JSON.stringify(volumes)); } catch {}
+  });
+  function tint(src) {
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.onload = () => {
+      const pen = new OffscreenCanvas(1, 1).getContext('2d');
+      pen.drawImage(image, 0, 0, 1, 1);
+      const [r, g, b] = pen.getImageData(0, 0, 1, 1).data;
+      $('main').style.background = `rgb(${r * 0.22 | 0},${g * 0.22 | 0},${b * 0.22 | 0})`;
+    };
+    image.src = src;
+  }
   let last, left = P.stop, fade = 1;
   const check = (k, label) => `<label class="row"><input type="checkbox" data-p="${k}"${P[k] ? ' checked' : ''}> ${label}</label>`;
   function show() {
@@ -39,9 +60,9 @@
       <h2>Playback</h2>${check('expvol', 'Exponential volume')}${check('fade', 'Fade songs in')}
       <label class="row">Stop after <select data-p="stop">${[0, 1, 3, 5, 10].map(n => `<option value="${n}"${n === P.stop ? ' selected' : ''}>${n ? n + ' songs' : 'Off'}</option>`).join('')}</select></label>
       <label>Never play these artists, one per line<textarea data-p="blocked" rows="4">${esc(P.blocked)}</textarea></label>
-      <h2>Desktop</h2>${check('notify', 'Notify on each new song')}${check('discord', 'Discord status')}<p>Ctrl+Alt+Space plays or pauses, Ctrl+Alt+arrows skip, Ctrl+Alt+M opens or closes the mini player. The tray icon has the same controls.</p>
+<h2>Plugins</h2>${check('noauto', 'Don’t autoplay the next song')}${check('remember', 'Remember volume for each song')}${check('tint', 'Album colours')}<h2>Desktop</h2>${check('notify', 'Notify on each new song')}${check('discord', 'Discord status')}<p>Ctrl+Alt+Space plays or pauses, Ctrl+Alt+arrows skip, Ctrl+Alt+M opens or closes the mini player. The tray icon has the same controls.</p>
       <h2>Custom CSS</h2><p>Only paste CSS from people you trust.</p><textarea data-p="css" rows="5">${esc(P.css)}</textarea>
-      <h2>Privacy and about</h2><p>Tsukine 1.0.0. Your library and history stay on this PC. YouTube gets your searches and plays; LRCLIB, SponsorBlock and ListenBrainz get song details only when used.</p>`;
+      <h2>Privacy and about</h2><p>Tsukine 1.1.0. Your library and history stay on this PC. YouTube gets your searches and plays; LRCLIB, SponsorBlock and ListenBrainz get song details only when used.</p>`;
     box.onclick = e => {
       e.stopPropagation();
       const d = e.target.dataset, code = box.querySelector('[data-code]');
@@ -82,6 +103,9 @@
     if (s !== last) {
       const counted = last && left;
       last = s; fade = P.fade ? 0 : 1;
+      const known = volumes[s.id || s.t];
+      if (P.remember && known !== undefined) { $('#vol').value = known; $('#vol').dispatchEvent(new Event('input')); }
+      if (P.tint && s.img) tint(s.img);
       if (counted && --left === 0) { P.stop = 0; save(); pause(); return; }
     }
     if (fade < 1) { fade = Math.min(1, fade + 0.25); yt.volume($('#vol').value * fade); }
@@ -91,7 +115,7 @@
 
   // The desktop shell reads what is playing from the page title.
   if (location.port === '4175') setInterval(() => {
-    const s = tracks[cur], next = JSON.stringify({ t: s?.t, a: s?.a, playing, notify: P.notify, discord: P.discord, liked: window.likedRequest || 0 });
+    const s = tracks[cur], next = JSON.stringify({ t: s?.t, a: s?.a, playing, notify: P.notify, discord: P.discord, liked: window.likedRequest || 0, update: window.updateRequest || 0 });
     if (next !== document.title) document.title = next;
   }, 1000);
 })();

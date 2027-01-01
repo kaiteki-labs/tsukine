@@ -13,7 +13,7 @@ const yt = (() => {
   const changed = ({ data }) => {
     const s = tracks[cur];
     if (!s?.id || s.id !== have) return player.pauseVideo();
-    if (data === 0 && go) { if (repeat) { off = 0; playing = false; begin(); } else skip(1); }
+    if (data === 0 && go) { if (repeat) { off = 0; playing = false; begin(); } else if (window.noAutoplay) { playing = go = false; off = 0; ui(); } else skip(1); }
     if (data === 1) { go = true; s.dur = player.getDuration() || s.dur; if (!playing) { playing = true; ui(); } }
     if (data === 2 && playing) { off = player.getCurrentTime(); playing = go = false; ui(); }
   };

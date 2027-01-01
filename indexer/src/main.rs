@@ -154,6 +154,8 @@ fn asset(path: &str) -> Option<(&'static str, &'static str)> {
         "/cursor.js" => (include_str!("../../public/cursor.js"), "text/javascript"),
         "/settings.js" => (include_str!("../../public/settings.js"), "text/javascript"),
         "/import.js" => (include_str!("../../public/import.js"), "text/javascript"),
+        "/update.js" => (include_str!("../../public/update.js"), "text/javascript"),
+        "/CHANGELOG.md" => (include_str!("../../CHANGELOG.md"), "text/plain; charset=utf-8"),
         "/src/styles.css" => (include_str!("../../src/styles.css"), "text/css"),
         _ => return None,
     })

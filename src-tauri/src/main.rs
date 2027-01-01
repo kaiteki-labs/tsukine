@@ -10,6 +10,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri_plugin_notification::NotificationExt;
+use tauri_plugin_updater::UpdaterExt;
 
 // Every window must use the same arguments, or WebView2 refuses to open a second one.
 const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
@@ -39,6 +40,23 @@ fn sign_in(app: AppHandle) {
             if let Some(main) = app.get_webview_window("main") { let _ = main.eval("tsukineLiked()"); }
             return;
         }
+    });
+}
+
+// Without `install` this only tells the page about a new version; with it, updates and restarts.
+fn update(app: AppHandle, install: bool) {
+    std::thread::spawn(move || {
+        if !install { std::thread::sleep(Duration::from_secs(8)); }
+        tauri::async_runtime::block_on(async {
+            let Ok(updater) = app.updater() else { return };
+            let Ok(Some(found)) = updater.check().await else { return };
+            let Some(page) = app.get_webview_window("main") else { return };
+            if !install { let _ = page.eval(&format!("tsukineUpdate({:?})", found.version)); return; }
+            match found.download_and_install(|_, _| {}, || {}).await {
+                Ok(()) => app.restart(),
+                Err(_) => { let _ = page.eval("tsukineUpdate('failed')"); }
+            }
+        });
     });
 }
 
@@ -87,6 +105,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let data = app.path().app_data_dir()?; // index.json is kept here
             std::fs::create_dir_all(&data)?;
@@ -98,6 +117,8 @@ fn main() {
             let talk = discord();
             let last = Mutex::new(String::new());
             let asked = AtomicU64::new(0);
+            let updating = AtomicU64::new(0);
+            update(app.handle().clone(), false);
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External("http://localhost:4175".parse()?))
                 .title("Tsukine")
                 .inner_size(1280.0, 800.0)
@@ -112,6 +133,8 @@ fn main() {
                     let _ = talk.send((playing && s["discord"] == true).then(|| song.clone()));
                     let liked = s["liked"].as_u64().unwrap_or(0);
                     if liked != 0 && liked != asked.swap(liked, Ordering::Relaxed) { sign_in(window.app_handle().clone()); }
+                    let wanted = s["update"].as_u64().unwrap_or(0);
+                    if wanted != 0 && wanted != updating.swap(wanted, Ordering::Relaxed) { update(window.app_handle().clone(), true); }
                     let mut last = last.lock().unwrap();
                     if playing && *last != song.0 {
                         *last = song.0.clone();

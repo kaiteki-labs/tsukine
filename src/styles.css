@@ -211,3 +211,5 @@ body.mini .app{flex-direction:column}body.mini footer{flex:1;flex-wrap:wrap}
 .ytm .row b{grid-row:1;align-self:end}.ytm .row small{grid-row:2;align-self:start;opacity:.65}
 .ytm .dur{position:absolute;right:56px;top:50%;transform:translateY(-50%);opacity:.65;font-size:13px;pointer-events:none}
 @media(max-width:800px){.ytm{grid-template-columns:1fr}.ytm-side{position:static}.ytm-cover{max-width:220px}}
+#whatsnew{position:fixed;z-index:80;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,90vw);max-height:70vh;overflow:auto;padding:22px;border-radius:18px;border:1px solid #ffffff22;background:#161616;color:#fff}
+#whatsnew p{white-space:pre-wrap}#upd{position:fixed;z-index:70;right:16px;top:14px}

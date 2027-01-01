@@ -72,5 +72,5 @@
     };
   }
   const before = render;
-  render = () => { before(); if (view === 'playlist' && openList < 0) show(); };
+  render = () => { before(); if (view === 'playlist' && openList === -1) show(); };
 })();

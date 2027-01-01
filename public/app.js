@@ -62,7 +62,7 @@ const item=(s,i,cls,extra)=>`<button class="${cls}" data-i="${i}" style="--c:${s
 function render(){
   let h;
   if(view=='home')h=tracks.map((s,i)=>item(s,i,'card')).join('')||'<p class="wide">Your library is empty. Search for a song, or choose Add music.</p>';
-  else if(view=='playlist')h='<h2 class="wide">Liked songs</h2>'+(tracks.map((s,i)=>S.liked.includes(s.t)?item(s,i,'row wide'):'').join('')||'<p class="wide">Play a song and tap ♡ to add it here.</p>');
+  else if(view=='playlist')h='';
   else if(view=='recap'){
     const top=tracks.map((s,i)=>[S.plays[s.t]||0,s,i]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,5);
     h=`<h2 class="wide">${S.secs/60|0} minutes listened</h2>`+(top.map(([n,s,i])=>item(s,i,'row wide',`<span class="bar" style="width:${n/top[0][0]*65}%"></span>${n} ×`)).join('')||'<p class="wide">Your top songs show up after you play some.</p>');
@@ -254,19 +254,25 @@ render=()=>{
     const s=$('#sort');s.value=sort;s.onchange=()=>{sort=s.value;results()};results();
   }
   if(view=='playlist'){
-    const l=S.lists[openList];
+    const liked=openList==-2,l=liked?{n:'Liked songs',t:S.liked}:S.lists[openList];
     const name='<input id="pname" maxlength="40" placeholder="Playlist name" aria-label="Playlist name">';
+    const cover=ids=>{const img=tracks[ids[0]]?.img;return img?` style="background-image:url('${esc(img)}')"`:''};
+    const known=t=>t.map(find).filter(i=>i>=0);
     let h;
     if(!l){
-      // Overview: one card per playlist, with the first song's cover.
+      const card=(n,title,count,art)=>`<button class="plcard" data-open="${n}">${art}<b>${esc(title)}</b><small>${count} songs</small></button>`;
       h=head('Your playlists')+`<div class="wide line">${name}<button class="bt" data-act="new">Create playlist</button></div>`;
-      h+='<div class="wide plgrid">'+S.lists.map((x,n)=>{const img=tracks[x.t.map(find).find(i=>i>=0)]?.img;return `<button class="plcard" data-open="${n}"><i${img?` style="background-image:url('${esc(img)}')"`:''}></i><b>${esc(x.n)}</b><small>${x.t.length} songs</small></button>`}).join('')+'</div>';
-      if(!S.lists.length)h+='<p class="wide">Name your first playlist, then add songs to it.</p>';
+      h+='<div class="wide plgrid">'+card(-2,'Liked songs',known(S.liked).length,'<i class="liked">♥</i>')+S.lists.map((x,n)=>card(n,x.n,x.t.length,`<i${cover(known(x.t))}></i>`)).join('')+'</div>';
     }else{
-      h='<div class="wide line"><button class="bt" data-act="back">‹ All playlists</button></div>'+head(esc(l.n));
-      h+=`<div class="wide line"><button class="bt" data-act="playall">Play all</button><button class="bt" data-act="adding">${adding?'Done adding':'Add songs'}</button>${name}<button class="bt" data-act="rename">Rename</button><button class="bt" data-act="del">${arm==openList?'Tap again to delete':'Delete playlist'}</button></div>`;
-      if(adding)h+='<div class="wide line">'+tracks.map((s,i)=>l.t.includes(s.t)?'':`<button class="bt" data-add="${i}">+ ${esc(s.t)}</button>`).join('')+'</div>';
-      h+=l.t.map(find).filter(i=>i>=0).map(i=>`<div class="wide prow">${item(tracks[i],i,'row')}<button class="x" data-rm="${i}" title="Remove from playlist" aria-label="Remove ${esc(tracks[i].t)}">×</button></div>`).join('')||'<p class="wide">This playlist is empty.</p>';
+      const ids=known(l.t),mins=Math.round(ids.reduce((n,i)=>n+(tracks[i].dur||0),0)/60);
+      h='<div class="wide line"><button class="bt" data-act="back">‹ All playlists</button></div><div class="wide ytm"><div class="ytm-side">';
+      h+=liked?'<i class="ytm-cover liked">♥</i>':`<i class="ytm-cover"${cover(ids)}></i>`;
+      h+=`<h2>${esc(l.n)}</h2><p>Playlist · ${ids.length} songs · ${mins} min</p><div class="ytm-actions"><button class="bt main" data-act="playall">▶ Play</button><button class="bt" data-act="shuffleall">⇄ Shuffle</button></div>`;
+      if(!liked)h+=`<div class="ytm-actions"><button class="bt" data-act="adding">${adding?'Done adding':'Add songs'}</button><button class="bt" data-act="del">${arm==openList?'Tap again to delete':'Delete'}</button></div><div class="ytm-actions">${name}<button class="bt" data-act="rename">Rename</button></div>`;
+      h+='</div><div class="ytm-list">';
+      if(adding&&!liked)h+='<div class="line">'+tracks.map((s,i)=>l.t.includes(s.t)?'':`<button class="bt" data-add="${i}">+ ${esc(s.t)}</button>`).join('')+'</div>';
+      h+=ids.map(i=>`<div class="prow">${item(tracks[i],i,'row')}<span class="dur">${tracks[i].dur?fmt(tracks[i].dur):''}</span><button class="x" data-rm="${i}" title="Remove" aria-label="Remove ${esc(tracks[i].t)}">×</button></div>`).join('')||`<p>${liked?'Tap ♡ on a song to add it here.':'This playlist is empty.'}</p>`;
+      h+='</div></div>';
     }
     v.insertAdjacentHTML('beforeend',h);
   }
@@ -278,17 +284,17 @@ render=()=>{
 };
 $('#view').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.dataset.i)return;
-  const d=b.dataset,l=S.lists[openList],name=$('#pname')?.value.trim();
+  const d=b.dataset,l=openList==-2?{n:'Liked songs',t:S.liked}:S.lists[openList],name=$('#pname')?.value.trim();
   if(d.act!='del')arm=-1;
   if(d.open){openList=+d.open;adding=false}
   else if(d.act=='back'){openList=-1;adding=false}
   else if(d.act=='adding')adding=!adding;
   else if(d.add)l.t.push(tracks[d.add].t);
-  else if(d.rm)l.t=l.t.filter(t=>t!=tracks[d.rm].t);
+  else if(d.rm){const keep=l.t.filter(t=>t!=tracks[d.rm].t);if(openList==-2)S.liked=keep;else l.t=keep}
   else if(d.act=='new'){if(!name)return $('#pname').focus();openList=S.lists.push({n:name,t:[]})-1;adding=true}
   else if(d.act=='rename'){if(!name)return $('#pname').focus();l.n=name}
   else if(d.act=='del'){if(arm!=openList)arm=openList;else{S.lists.splice(openList,1);openList=arm=-1}}
-  else if(d.act=='playall'){const a=l.t.map(find).filter(i=>i>=0);if(a.length){queue=a.slice(1);play(a[0]);if(!panel.hidden)drawQueue()}return}
+  else if(d.act=='playall'||d.act=='shuffleall'){const a=l.t.map(find).filter(i=>i>=0);if(d.act=='shuffleall')a.sort(()=>Math.random()-.5);if(a.length){queue=a.slice(1);play(a[0]);if(!panel.hidden)drawQueue()}return}
   else if(d.act=='plain'){delete S.accent;accent()}
   else return;
   const sc=$('#scroll'),top=sc.scrollTop;save();render();sc.scrollTop=d.open||d.act=='back'?0:top;

@@ -199,3 +199,15 @@ body.mini .app{flex-direction:column}body.mini footer{flex:1;flex-wrap:wrap}
 .plcard i{display:block;aspect-ratio:1;border-radius:12px;background:#222 center/cover}.plcard small{opacity:.6}.tk .plcard{background:var(--t-surface)}
 .prow{position:relative}.prow>.row{width:100%;padding-right:56px}
 .prow>.x{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;border-radius:50%;background:none;color:inherit;font-size:22px;cursor:pointer}.prow>.x:hover{background:#ffffff1f}
+.plcard i.liked,.ytm-cover.liked{display:grid;place-items:center;font-style:normal;font-size:64px;color:#fff;background:linear-gradient(135deg,#4b2a8a,#e85a9b)}
+.ytm{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:32px;align-items:start}
+.ytm-side{position:sticky;top:0;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}.ytm-side h2,.ytm-side p{margin:0}.ytm-side p{opacity:.65}
+.ytm-cover{display:block;width:100%;aspect-ratio:1;border-radius:8px;background:#222 center/cover}
+.ytm-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.ytm-actions .main{background:#fff;color:#000}.ytm-actions input{width:150px}
+.ytm .prow>.row{display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-rows:auto auto;column-gap:14px;margin:0;padding:8px 112px 8px 8px;border:0;border-bottom:1px solid #ffffff14;border-radius:0;background:none;text-align:left}
+.ytm .prow>.row:hover,.ytm .prow>.row.on{background:#ffffff14}
+.ytm .row .art{grid-column:1;grid-row:1/3;width:48px;height:48px;border-radius:4px;margin:0}
+.ytm .row b,.ytm .row small{grid-column:2;margin:0;text-align:left;justify-self:start;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ytm .row b{grid-row:1;align-self:end}.ytm .row small{grid-row:2;align-self:start;opacity:.65}
+.ytm .dur{position:absolute;right:56px;top:50%;transform:translateY(-50%);opacity:.65;font-size:13px;pointer-events:none}
+@media(max-width:800px){.ytm{grid-template-columns:1fr}.ytm-side{position:static}.ytm-cover{max-width:220px}}

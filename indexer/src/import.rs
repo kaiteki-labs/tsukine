@@ -81,7 +81,7 @@ fn read(http: &Client, link: &str) -> Result<Value, Fail> {
     // Deezer's share button gives a short link that redirects to the playlist.
     let link = if link.starts_with("https://link.deezer.com/") { http.get(link).send()?.url().to_string() } else { link.to_string() };
     if link.contains("youtu") {
-        if let Some(id) = id_after(&link, "list=") { return youtube(http, &id, None); }
+        if let Some(id) = id_after(&link, "list=") { let account = ACCOUNT.lock().unwrap().clone(); return youtube(http, &id, account.as_ref()); }
     }
     if link.contains("deezer.com") {
         if let Some(id) = id_after(&link, "playlist/") { return deezer(http, &id); }
@@ -94,7 +94,7 @@ fn read(http: &Client, link: &str) -> Result<Value, Fail> {
 
 // "LM" is the Liked Music playlist, which only its owner can read.
 pub fn liked(http: &Client) -> (u16, Value) {
-    let Some(account) = ACCOUNT.lock().unwrap().take() else { return (401, json!({ "error": "sign in first" })) };
+    let Some(account) = ACCOUNT.lock().unwrap().clone() else { return (401, json!({ "error": "sign in first" })) };
     match youtube(http, "LM", Some(&account)) {
         Ok(found) => (200, found),
         Err(e) => (502, json!({ "error": e.to_string().chars().take(160).collect::<String>() })),
@@ -115,5 +115,71 @@ pub fn matched(http: &Client, query: &str) -> (u16, Value) {
     match found {
         Ok(songs) => (200, songs.into_iter().next().unwrap_or(Value::Null)),
         Err(e) => (502, json!({ "error": e.to_string() })),
+    }
+}
+
+fn post(http: &Client, path: &str, account: &(String, String), body: &Value) -> Result<Value, Fail> {
+    Ok(http.post(format!("https://music.youtube.com/youtubei/v1/{path}"))
+        .header("Origin", "https://music.youtube.com")
+        .header("Cookie", account.0.as_str())
+        .header("Authorization", account.1.as_str())
+        .header("X-Goog-AuthUser", "0")
+        .json(body).send()?.error_for_status()?.json()?)
+}
+
+fn context() -> Value {
+    json!({ "client": { "clientName": "WEB_REMIX", "clientVersion": client_version(), "hl": "en" } })
+}
+
+pub fn rate(http: &Client, account: &(String, String), id: &str, like: bool) -> bool {
+    let path = if like { "like/like" } else { "like/removelike" };
+    post(http, path, account, &json!({ "context": context(), "target": { "videoId": id } })).is_ok()
+}
+
+fn all<'a>(value: &'a Value, key: &str, out: &mut Vec<&'a Value>) {
+    match value {
+        Value::Object(map) => for (name, child) in map {
+            if name == key { out.push(child) } else { all(child, key, out) }
+        },
+        Value::Array(list) => list.iter().for_each(|child| all(child, key, out)),
+        _ => {}
+    }
+}
+
+// Every playlist in the signed-in YouTube library, or in a public Deezer profile.
+fn playlists(http: &Client, source: &str) -> Result<Vec<Value>, Fail> {
+    let mut out = Vec::new();
+    if source == "youtube" {
+        let account = ACCOUNT.lock().unwrap().clone().ok_or("sign in first")?;
+        let mut path = "browse?prettyPrint=false".to_string();
+        let body = json!({ "context": context(), "browseId": "FEmusic_liked_playlists" });
+        for _ in 0..8 {
+            let reply = post(http, &path, &account, &body)?;
+            let mut cards = Vec::new();
+            all(&reply, "musicTwoRowItemRenderer", &mut cards);
+            for card in cards {
+                let Some(id) = card["navigationEndpoint"]["browseEndpoint"]["browseId"].as_str().and_then(|b| b.strip_prefix("VL")) else { continue };
+                if id != "LM" {
+                    out.push(json!({ "name": card["title"]["runs"][0]["text"], "link": format!("https://music.youtube.com/playlist?list={id}") }));
+                }
+            }
+            let Some(next) = find(&reply, "nextContinuationData").and_then(|n| n["continuation"].as_str()) else { break };
+            path = format!("browse?prettyPrint=false&ctoken={next}&continuation={next}");
+        }
+    } else {
+        let link = if source.starts_with("https://link.deezer.com/") { http.get(source).send()?.url().to_string() } else { source.to_string() };
+        let id = id_after(&link, "profile/").ok_or("that is not a Deezer profile link")?;
+        let reply: Value = http.get(format!("https://api.deezer.com/user/{id}/playlists?limit=100")).send()?.error_for_status()?.json()?;
+        for p in reply["data"].as_array().ok_or("Deezer did not share that profile")? {
+            out.push(json!({ "name": p["title"], "link": p["link"] }));
+        }
+    }
+    Ok(out)
+}
+
+pub fn library(http: &Client, source: &str) -> (u16, Value) {
+    match playlists(http, source) {
+        Ok(found) => (200, json!(found)),
+        Err(e) => (502, json!({ "error": e.to_string().chars().take(160).collect::<String>() })),
     }
 }

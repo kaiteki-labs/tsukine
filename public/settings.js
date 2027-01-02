@@ -1,6 +1,6 @@
 // Settings carried over from earlier Tsukine versions.
 (() => {
-  const P = { theme: '', colors: null, daynight: false, large: false, cursor: true, petals: false, glow: false, css: '', stop: 0, blocked: '', expvol: false, fade: false, notify: false, discord: false, noauto: false, remember: false, tint: false };
+  const P = { theme: '', colors: null, daynight: false, large: false, cursor: true, petals: false, glow: false, css: '', stop: 0, blocked: '', expvol: false, fade: false, notify: false, discord: false, noauto: false, remember: false, tint: false, ytlike: false };
   try { Object.assign(P, JSON.parse(localStorage.getItem('tsukine-settings'))); } catch {}
   const KEYS = ['bg', 'surface', 'raised', 'text', 'accent'];
   const THEMES = {
@@ -51,7 +51,7 @@
   let last, left = P.stop, fade = 1;
   const check = (k, label) => `<label class="row"><input type="checkbox" data-p="${k}"${P[k] ? ' checked' : ''}> ${label}</label>`;
   function show() {
-    const box = el('div', { className: 'wide tkset' }, $('#view')), p = current();
+    const box = el('div', { className: 'wide tkset settings' }, $('#view')), p = current();
     box.innerHTML = `<h2>Themes</h2><div class="line">${['', ...Object.keys(THEMES), ...(P.colors ? ['custom'] : [])].map(t => `<button class="bt" data-pick="${t}" aria-pressed="${P.theme === t}">${t || 'default'}</button>`).join('')}</div>
       <div class="line">${KEYS.map(k => `<label>${k} <input type="color" data-color="${k}" value="${p[k]}"></label>`).join('')}</div>
       <textarea data-code rows="2" placeholder="Theme code"></textarea>
@@ -60,9 +60,11 @@
       <h2>Playback</h2>${check('expvol', 'Exponential volume')}${check('fade', 'Fade songs in')}
       <label class="row">Stop after <select data-p="stop">${[0, 1, 3, 5, 10].map(n => `<option value="${n}"${n === P.stop ? ' selected' : ''}>${n ? n + ' songs' : 'Off'}</option>`).join('')}</select></label>
       <label>Never play these artists, one per line<textarea data-p="blocked" rows="4">${esc(P.blocked)}</textarea></label>
-<h2>Plugins</h2>${check('noauto', 'Don’t autoplay the next song')}${check('remember', 'Remember volume for each song')}${check('tint', 'Album colours')}<h2>Desktop</h2>${check('notify', 'Notify on each new song')}${check('discord', 'Discord status')}<p>Ctrl+Alt+Space plays or pauses, Ctrl+Alt+arrows skip, Ctrl+Alt+M opens or closes the mini player. The tray icon has the same controls.</p>
+<h2>Plugins</h2>${check('noauto', 'Don’t autoplay the next song')}${check('remember', 'Remember volume for each song')}${check('tint', 'Album colours')}<h2>Desktop</h2>${check('notify', 'Notify on each new song')}${check('discord', 'Discord status')}${check('ytlike', 'When I ♡ a song, like it on YouTube too')}<p>Ctrl+Alt+Space plays or pauses, Ctrl+Alt+arrows skip, Ctrl+Alt+M opens or closes the mini player. The tray icon has the same controls.</p>
       <h2>Custom CSS</h2><p>Only paste CSS from people you trust.</p><textarea data-p="css" rows="5">${esc(P.css)}</textarea>
-      <h2>Privacy and about</h2><p>Tsukine 1.1.0. Your library and history stay on this PC. YouTube gets your searches and plays; LRCLIB, SponsorBlock and ListenBrainz get song details only when used.</p>`;
+      <h2>Privacy and about</h2><p>Tsukine 1.2.0. Your library and history stay on this PC. YouTube gets your searches and plays; LRCLIB, SponsorBlock and ListenBrainz get song details only when used.</p>`;
+    let card;
+    [...box.children].forEach(n => { if (n.tagName === 'H2' || !card) card = el('section', {}, box); card.append(n); });
     box.onclick = e => {
       e.stopPropagation();
       const d = e.target.dataset, code = box.querySelector('[data-code]');
@@ -114,8 +116,16 @@
   apply();
 
   // The desktop shell reads what is playing from the page title.
+  let likedBefore = new Set(S.liked), seq = 0;
+  const pending = [];
   if (location.port === '4175') setInterval(() => {
-    const s = tracks[cur], next = JSON.stringify({ t: s?.t, a: s?.a, playing, notify: P.notify, discord: P.discord, liked: window.likedRequest || 0, update: window.updateRequest || 0 });
+    const now = new Set(S.liked);
+    const changed = [...[...now].filter(t => !likedBefore.has(t)).map(t => [t, true]), ...[...likedBefore].filter(t => !now.has(t)).map(t => [t, false])];
+    likedBefore = now;
+    // Bulk changes come from imports, which YouTube already knows about.
+    if (P.ytlike && changed.length <= 3) changed.forEach(([t, on]) => { const id = tracks.find(s => s.t === t)?.id; if (id) pending.push([Date.now() + seq++, id, on]); });
+    const rate = pending.shift();
+    const s = tracks[cur], next = JSON.stringify({ t: s?.t, a: s?.a, playing, notify: P.notify, discord: P.discord, liked: window.likedRequest || 0, update: window.updateRequest || 0, library: window.libraryRequest || 0, rate });
     if (next !== document.title) document.title = next;
   }, 1000);
 })();

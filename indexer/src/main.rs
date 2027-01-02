@@ -170,6 +170,7 @@ fn handle(request: Request, http: &Client, state: &Mutex<State>) {
     let (status, body) = match request.url().split_once("?q=") {
         Some(("/api/search", q)) => lookup(http, state, &urlencoding::decode(q).unwrap_or_default()),
         Some(("/api/import", q)) => import::playlist(http, &urlencoding::decode(q).unwrap_or_default()),
+        Some(("/api/library", q)) => import::library(http, &urlencoding::decode(q).unwrap_or_default()),
         Some(("/api/match", q)) => import::matched(http, &urlencoding::decode(q).unwrap_or_default()),
         None if request.url() == "/api/liked" => import::liked(http),
         None if request.url() == "/api/index" => (200, json!(state.lock().unwrap().index)),

@@ -271,7 +271,7 @@ render=()=>{
       if(!liked)h+=`<div class="ytm-actions"><button class="bt" data-act="adding">${adding?'Done adding':'Add songs'}</button><button class="bt" data-act="del">${arm==openList?'Tap again to delete':'Delete'}</button></div><div class="ytm-actions">${name}<button class="bt" data-act="rename">Rename</button></div>`;
       h+='</div><div class="ytm-list">';
       if(adding&&!liked)h+='<div class="line">'+tracks.map((s,i)=>l.t.includes(s.t)?'':`<button class="bt" data-add="${i}">+ ${esc(s.t)}</button>`).join('')+'</div>';
-      h+=ids.map(i=>`<div class="prow">${item(tracks[i],i,'row')}<span class="dur">${tracks[i].dur?fmt(tracks[i].dur):''}</span><button class="x" data-rm="${i}" title="Remove" aria-label="Remove ${esc(tracks[i].t)}">×</button></div>`).join('')||`<p>${liked?'Tap ♡ on a song to add it here.':'This playlist is empty.'}</p>`;
+      h+=ids.map(i=>`<div class="prow">${item(tracks[i],i,'row')}<span class="dur">${tracks[i].dur?fmt(tracks[i].dur):''}</span><button class="x sw" data-swap="${i}" title="Replace this song" aria-label="Replace this song">⇄</button><button class="x" data-rm="${i}" title="Remove" aria-label="Remove ${esc(tracks[i].t)}">×</button></div>`).join('')||`<p>${liked?'Tap ♡ on a song to add it here.':'This playlist is empty.'}</p>`;
       h+='</div></div>';
     }
     v.insertAdjacentHTML('beforeend',h);

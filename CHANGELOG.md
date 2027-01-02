@@ -2,6 +2,12 @@
 
 What changed in each version. The section for a version becomes the text of its GitHub release.
 
+## 1.2.0
+- Tidier Settings page.
+- Replace a song in a playlist without losing its place.
+- Pick several of your YouTube or Deezer playlists to import at once.
+- Optionally like songs on YouTube when you heart them.
+
 ## 1.1.0
 - Tsukine now updates itself in one click.
 - Release notes appear after each update.

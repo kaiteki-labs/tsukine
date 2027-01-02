@@ -7,7 +7,7 @@ use serde_json::Value;
 use sha1::{Digest, Sha1};
 use std::sync::{atomic::{AtomicU64, Ordering}, mpsc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_updater::UpdaterExt;
@@ -15,31 +15,49 @@ use tauri_plugin_updater::UpdaterExt;
 // Every window must use the same arguments, or WebView2 refuses to open a second one.
 const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
 
-// Opens Google's sign-in page, waits for the YouTube session, then asks the page to import.
-fn sign_in(app: AppHandle) {
-    std::thread::spawn(move || {
-        if app.get_webview_window("login").is_some() { return; }
-        let Ok(start) = "https://accounts.google.com/ServiceLogin?continue=https://music.youtube.com".parse() else { return };
-        let Ok(youtube) = "https://music.youtube.com".parse::<tauri::Url>() else { return };
-        let Ok(window) = WebviewWindowBuilder::new(&app, "login", WebviewUrl::External(start))
-            .title("Sign in to YouTube")
-            .inner_size(520.0, 720.0)
-            .additional_browser_args(BROWSER_ARGS)
-            .build() else { return };
-        for _ in 0..600 {
-            std::thread::sleep(Duration::from_secs(1));
-            if app.get_webview_window("login").is_none() { return; }
-            let Ok(cookies) = window.cookies_for_url(youtube.clone()) else { continue };
-            let Some(id) = cookies.iter().find(|c| c.name() == "SAPISID" || c.name() == "__Secure-3PAPISID") else { continue };
-            let time = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-            let hash: String = Sha1::digest(format!("{time} {} https://music.youtube.com", id.value()))
-                .iter().map(|b| format!("{b:02x}")).collect();
-            let cookie = cookies.iter().map(|c| format!("{}={}", c.name(), c.value())).collect::<Vec<_>>().join("; ");
-            *indexer::import::ACCOUNT.lock().unwrap() = Some((cookie, format!("SAPISIDHASH {time}_{hash}")));
+// The Google sign-in lives in the app's web profile, as in a browser.
+fn session(window: &WebviewWindow) -> Option<(String, String)> {
+    let cookies = window.cookies_for_url("https://music.youtube.com".parse().ok()?).ok()?;
+    let id = cookies.iter().find(|c| c.name() == "SAPISID" || c.name() == "__Secure-3PAPISID")?;
+    let time = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs();
+    let hash: String = Sha1::digest(format!("{time} {} https://music.youtube.com", id.value()))
+        .iter().map(|b| format!("{b:02x}")).collect();
+    let cookie = cookies.iter().map(|c| format!("{}={}", c.name(), c.value())).collect::<Vec<_>>().join("; ");
+    Some((cookie, format!("SAPISIDHASH {time}_{hash}")))
+}
+
+// Returns the session, opening Google's sign-in window first when needed.
+fn signed_in(app: &AppHandle) -> Option<(String, String)> {
+    if let Some(found) = session(&app.get_webview_window("main")?) { return Some(found); }
+    if app.get_webview_window("login").is_some() { return None; }
+    let start = "https://accounts.google.com/ServiceLogin?continue=https://music.youtube.com".parse().ok()?;
+    let window = WebviewWindowBuilder::new(app, "login", WebviewUrl::External(start))
+        .title("Sign in to YouTube")
+        .inner_size(520.0, 720.0)
+        .additional_browser_args(BROWSER_ARGS)
+        .build().ok()?;
+    for _ in 0..600 {
+        std::thread::sleep(Duration::from_secs(1));
+        app.get_webview_window("login")?;
+        if let Some(found) = session(&window) {
             let _ = window.close();
-            if let Some(main) = app.get_webview_window("main") { let _ = main.eval("tsukineLiked()"); }
-            return;
+            return Some(found);
         }
+    }
+    None
+}
+
+// On its own thread, because reading cookies inside an event handler freezes Windows.
+fn account(app: AppHandle, then: Option<&'static str>, like: Option<(String, bool)>) {
+    std::thread::spawn(move || {
+        let Some(found) = signed_in(&app) else { return };
+        if let (Some((id, on)), Ok(http)) = (like, reqwest::blocking::Client::builder().user_agent("Mozilla/5.0").build()) {
+            if !indexer::import::rate(&http, &found, &id, on) {
+                let _ = app.notification().builder().title("Tsukine").body("YouTube did not accept the like.").show();
+            }
+        }
+        *indexer::import::ACCOUNT.lock().unwrap() = Some(found);
+        if let (Some(js), Some(main)) = (then, app.get_webview_window("main")) { let _ = main.eval(js); }
     });
 }
 
@@ -118,6 +136,7 @@ fn main() {
             let last = Mutex::new(String::new());
             let asked = AtomicU64::new(0);
             let updating = AtomicU64::new(0);
+            let (listed, rated) = (AtomicU64::new(0), AtomicU64::new(0));
             update(app.handle().clone(), false);
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External("http://localhost:4175".parse()?))
                 .title("Tsukine")
@@ -132,7 +151,12 @@ fn main() {
                     let _ = window.set_title(&if playing { format!("{} · {}", song.0, song.1) } else { "Tsukine".to_string() });
                     let _ = talk.send((playing && s["discord"] == true).then(|| song.clone()));
                     let liked = s["liked"].as_u64().unwrap_or(0);
-                    if liked != 0 && liked != asked.swap(liked, Ordering::Relaxed) { sign_in(window.app_handle().clone()); }
+                    if liked != 0 && liked != asked.swap(liked, Ordering::Relaxed) { account(window.app_handle().clone(), Some("tsukineLiked()"), None); }
+                    let library = s["library"].as_u64().unwrap_or(0);
+                    if library != 0 && library != listed.swap(library, Ordering::Relaxed) { account(window.app_handle().clone(), Some("tsukinePlaylists()"), None); }
+                    if let (Some(n), Some(id), Some(on)) = (s["rate"][0].as_u64(), s["rate"][1].as_str(), s["rate"][2].as_bool()) {
+                        if n != rated.swap(n, Ordering::Relaxed) { account(window.app_handle().clone(), None, Some((id.to_string(), on))); }
+                    }
                     let wanted = s["update"].as_u64().unwrap_or(0);
                     if wanted != 0 && wanted != updating.swap(wanted, Ordering::Relaxed) { update(window.app_handle().clone(), true); }
                     let mut last = last.lock().unwrap();
